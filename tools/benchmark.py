@@ -48,7 +48,7 @@ def main() -> None:
 
     for w in worker_list:
         elapsed, out = _run_worker_bench(args.film, args.quality, w)
-        peaks = [line.strip() for line in out.splitlines() if "peak_rss=" in line]
+        peaks = [line.strip() for line in out.splitlines() if "peak_pss=" in line or "peak_rss=" in line]
         print(f"\n=== workers={w} | wall_time={elapsed:.2f}s ===")
         for line in peaks:
             print(" ", line)

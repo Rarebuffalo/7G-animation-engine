@@ -42,12 +42,15 @@ def main() -> None:
 
     for res in results:
         tag = "CACHED" if res.cached else "RENDERED"
-        print(f"  [{tag}] {res.shot_id}: {res.frames}f in {res.elapsed_sec:.2f}s (peak_rss={res.peak_rss_mb:.1f} MiB)")
+        print(
+            f"  [{tag}] {res.shot_id}: {res.frames}f in {res.elapsed_sec:.2f}s "
+            f"(peak_pss={res.peak_pss_mb:.1f} MiB, peak_rss={res.peak_rss_mb:.1f} MiB, procs={res.max_processes})"
+        )
 
     print(f"\nAssembled MP4 -> {mp4_path} ({mp4_path.stat().st_size / 1024:.1f} KiB)")
     print(
         f"FFprobe verified: {probe.width}x{probe.height} @ {probe.r_frame_rate} "
-        f"(avg={probe.avg_frame_rate}), frames={probe.nb_frames}, duration={probe.duration_sec:.3f}s, "
+        f"(avg={probe.avg_frame_rate}), decoded_frames={probe.nb_decoded_frames}, duration={probe.duration_sec:.3f}s, "
         f"codec={probe.codec_name}, pix_fmt={probe.pix_fmt}, "
         f"color={probe.color_space}/{probe.color_primaries}/{probe.color_transfer} range={probe.color_range}"
     )

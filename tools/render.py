@@ -46,8 +46,8 @@ def main() -> None:
         status = "CACHED" if res.cached else "RENDERED"
         print(
             f"[{status}] {res.shot_id}: {res.frames} frames ({profile.width}x{profile.height}@{profile.fps}) "
-            f"in {res.elapsed_sec:.2f}s | peak_rss={res.peak_rss_mb:.1f} MiB | "
-            f"plate_hits={res.plate_hits} misses={res.plate_misses} -> {res.mkv_path}"
+            f"in {res.elapsed_sec:.2f}s | peak_pss={res.peak_pss_mb:.1f} MiB | peak_rss={res.peak_rss_mb:.1f} MiB "
+            f"(procs={res.max_processes}) | plate_hits={res.plate_hits} misses={res.plate_misses} -> {res.mkv_path}"
         )
 
 

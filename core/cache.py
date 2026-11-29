@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import numpy as np
 
@@ -108,9 +110,21 @@ def compute_encoding_fingerprint(profile: QualityProfile) -> str:
             "fps": profile.fps,
             "width": profile.width,
             "height": profile.height,
-            "color_pipeline": "linear_rgb->srgb_rgb24->bt709_tv",
+            "color_pipeline": "linear_rgb->srgb_rgb24->zscale(iec61966-2-1->bt709_tv)",
         }
     )
+
+
+@contextmanager
+def _file_lock(lock_path: Path) -> Iterator[None]:
+    """Advisory file lock serializing concurrent cache writers on the same artifact."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+", encoding="utf-8") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
 def _atomic_write_bytes(target: Path, writer_fn: Callable[[Path], None]) -> None:
@@ -169,47 +183,66 @@ class PlateCache:
         builder_fn: Callable[[], np.ndarray],
         *,
         extra_key: Any = None,
+        compact_f16: bool = False,
     ) -> np.ndarray:
         key_digest = _sha256_json(
             {
                 "name": name,
                 "shot_fingerprint": self.shot_fingerprint,
                 "extra_key": extra_key,
+                "compact_f16": compact_f16,
             }
         )
         npy_path, meta_path = self._paths(name, key_digest)
+        lock_path = self.cache_dir / f".{name}_{key_digest[:16]}.lock"
 
-        if self.enabled and npy_path.exists() and meta_path.exists():
+        def _try_load() -> np.ndarray | None:
+            if not (self.enabled and npy_path.exists() and meta_path.exists()):
+                return None
             try:
                 meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 if meta.get("status") == "complete" and meta.get("key_digest") == key_digest:
                     arr = np.load(npy_path, allow_pickle=False)
                     if list(arr.shape) == meta.get("shape") and str(arr.dtype) == meta.get("dtype"):
-                        self.hits += 1
-                        return arr
+                        return arr.astype(np.float32) if compact_f16 and arr.dtype == np.float16 else arr
             except (OSError, ValueError, json.JSONDecodeError):
-                pass
+                return None
+            return None
 
-        self.misses += 1
-        arr = np.asarray(builder_fn())
-        if not np.all(np.isfinite(arr)):
-            raise ValueError(f"Plate {name!r} for shot {self.shot_id!r} contains non-finite values")
+        cached = _try_load()
+        if cached is not None:
+            self.hits += 1
+            return cached
 
-        if self.enabled:
-            atomic_save_npy(npy_path, arr)
-            atomic_write_json(
-                meta_path,
-                {
-                    "status": "complete",
-                    "shot_id": self.shot_id,
-                    "name": name,
-                    "key_digest": key_digest,
-                    "shot_fingerprint": self.shot_fingerprint,
-                    "shape": list(arr.shape),
-                    "dtype": str(arr.dtype),
-                },
-            )
-        return arr
+        with _file_lock(lock_path):
+            # Re-check after acquiring lock in case another process/thread completed it
+            cached = _try_load()
+            if cached is not None:
+                self.hits += 1
+                return cached
+
+            self.misses += 1
+            arr = np.asarray(builder_fn())
+            if not np.all(np.isfinite(arr)):
+                raise ValueError(f"Plate {name!r} for shot {self.shot_id!r} contains non-finite values")
+
+            if self.enabled:
+                to_store = arr.astype(np.float16) if compact_f16 and arr.dtype == np.float32 else arr
+                atomic_save_npy(npy_path, to_store)
+                atomic_write_json(
+                    meta_path,
+                    {
+                        "status": "complete",
+                        "shot_id": self.shot_id,
+                        "name": name,
+                        "key_digest": key_digest,
+                        "shot_fingerprint": self.shot_fingerprint,
+                        "shape": list(to_store.shape),
+                        "dtype": str(to_store.dtype),
+                    },
+                )
+                return to_store.astype(np.float32) if compact_f16 and to_store.dtype == np.float16 else to_store
+            return arr.astype(np.float32) if compact_f16 and arr.dtype == np.float32 else arr
 
 
 @dataclass(frozen=True)
@@ -270,21 +303,23 @@ class ShotCache:
         profile: QualityProfile,
     ) -> None:
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        os.replace(tmp_mkv, entry.mkv_path)
-        atomic_write_json(
-            entry.meta_path,
-            {
-                "status": "complete",
-                "cache_key": entry.cache_key,
-                "shot_fingerprint": shot_fingerprint,
-                "encoding_fingerprint": encoding_fingerprint,
-                "expected_frames": expected_frames,
-                "profile": profile.name,
-                "width": profile.width,
-                "height": profile.height,
-                "fps": profile.fps,
-            },
-        )
+        lock_path = self.out_dir / f".{entry.mkv_path.stem}.lock"
+        with _file_lock(lock_path):
+            os.replace(tmp_mkv, entry.mkv_path)
+            atomic_write_json(
+                entry.meta_path,
+                {
+                    "status": "complete",
+                    "cache_key": entry.cache_key,
+                    "shot_fingerprint": shot_fingerprint,
+                    "encoding_fingerprint": encoding_fingerprint,
+                    "expected_frames": expected_frames,
+                    "profile": profile.name,
+                    "width": profile.width,
+                    "height": profile.height,
+                    "fps": profile.fps,
+                },
+            )
 
 
 def inspect_film_cache(film_dir: Path) -> dict[str, Any]:
@@ -342,16 +377,16 @@ def clear_film_cache(film_dir: Path, shot_id: str | None = None) -> int:
     if shot_id:
         shot_plate_dir = plates_root / shot_id
         if shot_plate_dir.exists():
-            targets.extend(p for p in shot_plate_dir.rglob("*") if p.is_file())
+            targets.extend(p for p in shot_plate_dir.rglob("*") if p.is_file() and not p.name.endswith(".lock"))
         for ext in (".mkv", ".meta.json"):
             p = out_root / f"{shot_id}{ext}"
             if p.exists():
                 targets.append(p)
     else:
         if plates_root.exists():
-            targets.extend(p for p in plates_root.rglob("*") if p.is_file())
+            targets.extend(p for p in plates_root.rglob("*") if p.is_file() and not p.name.endswith(".lock"))
         if out_root.exists():
-            targets.extend(p for p in out_root.iterdir() if p.is_file())
+            targets.extend(p for p in out_root.iterdir() if p.is_file() and not p.name.endswith(".lock"))
 
     for f in targets:
         f.unlink(missing_ok=True)

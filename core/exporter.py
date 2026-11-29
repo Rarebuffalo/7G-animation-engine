@@ -26,6 +26,7 @@ from core.compositor import linear_rgb_to_srgb_u8
 from core.config import FilmConfig, QualityProfile, ShotConfig
 from core.context import RenderContext
 from core.shot import Shot, validate_frame_output
+from core.telemetry import ProcessTreeMonitor
 from core.timeline import Timeline
 
 # Worker-process globals initialized once per Pool worker
@@ -55,11 +56,25 @@ class VideoProbe:
     r_frame_rate: str
     avg_frame_rate: str
     nb_frames: int
+    nb_decoded_frames: int
     duration_sec: float
     color_range: str | None
     color_space: str | None
     color_transfer: str | None
     color_primaries: str | None
+
+    def stream_signature(self) -> tuple[Any, ...]:
+        return (
+            self.codec_name,
+            self.width,
+            self.height,
+            self.pix_fmt,
+            self.r_frame_rate,
+            self.color_range,
+            self.color_space,
+            self.color_transfer,
+            self.color_primaries,
+        )
 
 
 @dataclass(frozen=True)
@@ -69,7 +84,9 @@ class RenderShotResult:
     frames: int
     cached: bool
     elapsed_sec: float
+    peak_pss_mb: float
     peak_rss_mb: float
+    max_processes: int
     plate_hits: int
     plate_misses: int
 
@@ -89,20 +106,22 @@ def _run_checked(cmd: list[str], tool: str) -> subprocess.CompletedProcess[str]:
 
 
 def probe_video(video_path: Path, ffprobe_bin: str = "ffprobe") -> VideoProbe:
-    """Inspect video stream metadata and exact packet count with ffprobe."""
+    """Inspect video stream metadata and actual decoded frame count with ffprobe."""
     if not video_path.exists():
         raise FileNotFoundError(f"Video file not found: {video_path}")
     cmd = [
         ffprobe_bin,
         "-v",
         "error",
+        "-count_frames",
         "-count_packets",
         "-select_streams",
         "v:0",
         "-show_entries",
         (
             "stream=width,height,codec_name,pix_fmt,r_frame_rate,avg_frame_rate,"
-            "nb_frames,nb_read_packets,duration,color_range,color_space,color_transfer,color_primaries"
+            "nb_frames,nb_read_frames,nb_read_packets,duration,"
+            "color_range,color_space,color_transfer,color_primaries"
         ),
         "-show_entries",
         "format=duration",
@@ -116,7 +135,8 @@ def probe_video(video_path: Path, ffprobe_bin: str = "ffprobe") -> VideoProbe:
     if not streams:
         raise FFmpegError("ffprobe", 1, cmd, f"No video streams found in {video_path}")
     s = streams[0]
-    raw_frames = s.get("nb_frames") or s.get("nb_read_packets") or "0"
+    raw_frames = s.get("nb_read_frames") or s.get("nb_frames") or s.get("nb_read_packets") or "0"
+    decoded_frames = int(s.get("nb_read_frames") or raw_frames)
     raw_dur = s.get("duration") or (data.get("format") or {}).get("duration") or "0"
     return VideoProbe(
         path=video_path,
@@ -127,6 +147,7 @@ def probe_video(video_path: Path, ffprobe_bin: str = "ffprobe") -> VideoProbe:
         r_frame_rate=str(s["r_frame_rate"]),
         avg_frame_rate=str(s["avg_frame_rate"]),
         nb_frames=int(raw_frames),
+        nb_decoded_frames=decoded_frames,
         duration_sec=float(raw_dur),
         color_range=s.get("color_range"),
         color_space=s.get("color_space"),
@@ -136,7 +157,7 @@ def probe_video(video_path: Path, ffprobe_bin: str = "ffprobe") -> VideoProbe:
 
 
 def _probe_frame_count(video_path: Path) -> int:
-    return probe_video(video_path).nb_frames
+    return probe_video(video_path).nb_decoded_frames
 
 
 def instantiate_shot(film: FilmConfig, shot_cfg: ShotConfig) -> Shot:
@@ -258,8 +279,10 @@ def _ffmpeg_encode_cmd(
         "-",
         "-vf",
         (
-            "scale=out_color_matrix=bt709:out_range=tv:"
-            "flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p,setsar=1"
+            "format=gbrp,"
+            "zscale=tin=iec61966-2-1:min=gbr:pin=709:rin=full:"
+            "t=709:m=709:p=709:r=tv:f=lanczos:d=ordered,"
+            "format=yuv420p,setsar=1"
         ),
         "-c:v",
         "libx264",
@@ -320,7 +343,9 @@ def render_shot(
             frames=shot_cfg.frames,
             cached=True,
             elapsed_sec=round(time.perf_counter() - t0, 3),
+            peak_pss_mb=0.0,
             peak_rss_mb=_peak_rss_mb(),
+            max_processes=1,
             plate_hits=ctx.cache.hits,
             plate_misses=ctx.cache.misses,
         )
@@ -340,79 +365,83 @@ def render_shot(
         faststart=False,
     )
 
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert proc.stdin is not None and proc.stderr is not None
+    with ProcessTreeMonitor() as mem_mon:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert proc.stdin is not None and proc.stderr is not None
 
-    try:
         try:
-            if workers == 1:
-                shot = instantiate_shot(film, shot_cfg)
-                shot.setup(ctx, shot_cfg.params)
-                for f in range(shot_cfg.frames):
-                    linear_rgb = validate_frame_output(shot.frame(f, ctx), ctx)
-                    rgb_bytes = linear_rgb_to_srgb_u8(linear_rgb).tobytes()
-                    proc.stdin.write(rgb_bytes)
-            else:
-                # Ensure plate cache is warmed once before parallel workers fork/spawn
-                shot_warm = instantiate_shot(film, shot_cfg)
-                shot_warm.setup(ctx, shot_cfg.params)
-                del shot_warm
-
-                mp_ctx = mp.get_context("spawn")
-                with mp_ctx.Pool(
-                    processes=workers,
-                    initializer=_init_worker,
-                    initargs=(film, shot_cfg, ctx),
-                ) as pool:
-                    for rgb_bytes in pool.imap(_render_worker_frame, range(shot_cfg.frames), chunksize=1):
+            try:
+                if workers == 1:
+                    shot = instantiate_shot(film, shot_cfg)
+                    shot.setup(ctx, shot_cfg.params)
+                    for f in range(shot_cfg.frames):
+                        linear_rgb = validate_frame_output(shot.frame(f, ctx), ctx)
+                        rgb_bytes = linear_rgb_to_srgb_u8(linear_rgb).tobytes()
                         proc.stdin.write(rgb_bytes)
-        except BrokenPipeError as exc:
+                else:
+                    # Ensure plate cache is warmed once before parallel workers spawn
+                    shot_warm = instantiate_shot(film, shot_cfg)
+                    shot_warm.setup(ctx, shot_cfg.params)
+                    del shot_warm
+
+                    mp_ctx = mp.get_context("spawn")
+                    with mp_ctx.Pool(
+                        processes=workers,
+                        initializer=_init_worker,
+                        initargs=(film, shot_cfg, ctx),
+                    ) as pool:
+                        for rgb_bytes in pool.imap(_render_worker_frame, range(shot_cfg.frames), chunksize=1):
+                            proc.stdin.write(rgb_bytes)
+            except BrokenPipeError as exc:
+                stderr_text = proc.stderr.read().decode("utf-8", errors="replace")
+                rc = proc.wait()
+                raise FFmpegError(ffmpeg_bin, rc, cmd, stderr_text or "broken stdin pipe") from exc
+
+            proc.stdin.close()
             stderr_text = proc.stderr.read().decode("utf-8", errors="replace")
             rc = proc.wait()
-            raise FFmpegError(ffmpeg_bin, rc, cmd, stderr_text or "broken stdin pipe") from exc
+            if rc != 0:
+                raise FFmpegError(ffmpeg_bin, rc, cmd, stderr_text)
 
-        proc.stdin.close()
-        stderr_text = proc.stderr.read().decode("utf-8", errors="replace")
-        rc = proc.wait()
-        if rc != 0:
-            raise FFmpegError(ffmpeg_bin, rc, cmd, stderr_text)
+            actual_frames = _probe_frame_count(tmp_mkv)
+            if actual_frames != shot_cfg.frames:
+                raise FFmpegError(
+                    "ffprobe",
+                    1,
+                    cmd,
+                    f"Shot {shot_cfg.id!r} decoded {actual_frames} frames, expected {shot_cfg.frames}",
+                )
 
-        actual_frames = _probe_frame_count(tmp_mkv)
-        if actual_frames != shot_cfg.frames:
-            raise FFmpegError(
-                "ffprobe",
-                1,
-                cmd,
-                f"Shot {shot_cfg.id!r} rendered {actual_frames} frames, expected {shot_cfg.frames}",
+            shot_cache.promote(
+                entry,
+                tmp_mkv,
+                expected_frames=shot_cfg.frames,
+                shot_fingerprint=ctx.shot_fingerprint,
+                encoding_fingerprint=enc_fp,
+                profile=profile,
             )
+        except BaseException:
+            try:
+                if not proc.stdin.closed:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            tmp_mkv.unlink(missing_ok=True)
+            raise
 
-        shot_cache.promote(
-            entry,
-            tmp_mkv,
-            expected_frames=shot_cfg.frames,
-            shot_fingerprint=ctx.shot_fingerprint,
-            encoding_fingerprint=enc_fp,
-            profile=profile,
-        )
-    except BaseException:
-        try:
-            if not proc.stdin.closed:
-                proc.stdin.close()
-        except OSError:
-            pass
-        if proc.poll() is None:
-            proc.kill()
-            proc.wait()
-        tmp_mkv.unlink(missing_ok=True)
-        raise
-
+    mem = mem_mon.result()
     return RenderShotResult(
         shot_id=shot_cfg.id,
         mkv_path=entry.mkv_path,
         frames=shot_cfg.frames,
         cached=False,
         elapsed_sec=round(time.perf_counter() - t0, 3),
-        peak_rss_mb=_peak_rss_mb(),
+        peak_pss_mb=mem.peak_pss_mb,
+        peak_rss_mb=max(mem.peak_rss_mb, _peak_rss_mb()),
+        max_processes=mem.max_processes,
         plate_hits=ctx.cache.hits,
         plate_misses=ctx.cache.misses,
     )
@@ -445,15 +474,26 @@ def assemble_film(
         )
         results.append(res)
 
-    # Verify every shot MKV frame count before concatenation
+    # Verify every shot MKV decoded frame count and stream compatibility before -c:v copy concat
+    expected_sig: tuple[Any, ...] | None = None
     for sp, res in zip(timeline.spans, results):
         probe = probe_video(res.mkv_path)
-        if probe.nb_frames != sp.frames:
+        if probe.nb_decoded_frames != sp.frames:
             raise FFmpegError(
                 "ffprobe",
                 1,
                 ["ffprobe", str(res.mkv_path)],
-                f"Shot {sp.shot_id!r} has {probe.nb_frames} frames, expected {sp.frames}",
+                f"Shot {sp.shot_id!r} decoded {probe.nb_decoded_frames} frames, expected {sp.frames}",
+            )
+        sig = probe.stream_signature()
+        if expected_sig is None:
+            expected_sig = sig
+        elif sig != expected_sig:
+            raise FFmpegError(
+                "ffprobe",
+                1,
+                ["ffprobe", str(res.mkv_path)],
+                f"Stream mismatch on shot {sp.shot_id!r}: {sig} != {expected_sig}",
             )
 
     dist_dir = film.film_dir / "dist"
@@ -500,12 +540,12 @@ def assemble_film(
     try:
         _run_checked(cmd, ffmpeg_bin)
         probe = probe_video(tmp_mp4)
-        if probe.nb_frames != timeline.total_frames:
+        if probe.nb_decoded_frames != timeline.total_frames:
             raise FFmpegError(
                 "ffprobe",
                 1,
                 cmd,
-                f"Assembled MP4 has {probe.nb_frames} frames, expected {timeline.total_frames}",
+                f"Assembled MP4 decoded {probe.nb_decoded_frames} frames, expected {timeline.total_frames}",
             )
         os.replace(tmp_mp4, final_mp4)
     except BaseException:

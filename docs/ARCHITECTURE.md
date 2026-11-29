@@ -77,7 +77,12 @@ Direct inspection of `ChetasLua/don-film`, `noroi-iwai`, `the-tea-ride`, and `th
 - Channels convert to **linear RGB** via exact IEC 61966-2-1 transfer functions (`core/color.py`) before compositing (`over_premult`) or lighting math.
 - PyCairo renders in native `FORMAT_ARGB32` (little-endian premultiplied `B, G, R, A` `uint8` in sRGB). `core.color.cairo_argb32_to_linear_premult_rgba` unpremultiplies sRGB safely (`alpha > 0`), converts `BGR -> RGB`, transforms `sRGB -> linear RGB`, and re-multiplies by `alpha` into `float32` premultiplied RGBA.
 - Still PNGs convert explicitly from linear RGB -> sRGB `uint8`.
-- MP4 video export converts linear RGB -> sRGB `rgb24` and runs FFmpeg with explicit BT.709 color conversion and metadata (`scale=in_color_matrix=rgb:out_color_matrix=bt709:in_range=full:out_range=tv`, `colorspace=bt709`, `color_primaries=bt709`, `color_trc=bt709`, `color_range=tv`, `pix_fmt=yuv420p`).
+- MP4 video export converts linear RGB -> sRGB `rgb24` and runs FFmpeg with explicit `zscale` transfer, matrix, primaries, and TV range conversion (`format=gbrp,zscale=tin=iec61966-2-1:min=gbr:pin=709:rin=full:t=709:m=709:p=709:r=tv:f=lanczos:d=ordered,format=yuv420p,setsar=1`) plus explicit stream metadata (`-x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`).
+  *Why `zscale` instead of `scale`:* During V0.1 verification, `scale=out_color_matrix=bt709:out_range=tv` copied raw sRGB gamma values without applying the `iec61966-2-1 -> bt709` transfer curve (causing decoded midtones/shadows like `32, 64, 128` to darken to `19, 54, 121`). Using `zscale` preserves tonal fidelity within ±1 LSB across the entire ramp.
+
+### 4.2.1 Telemetry & Determinism Scope
+- **Process-Tree Memory (`core/telemetry.py`):** Polls `/proc/<pid>/smaps_rollup` across the Python parent, spawned worker pool, and `ffmpeg` child concurrently at `50ms` intervals to report true aggregate **Peak PSS** (Proportional Set Size) and **Peak RSS**.
+- **Determinism Guarantee:** Frame pre-encoding RGB buffers are bit-identical across sequential, random-order, single-frame, and `1/2/4`-worker runs on the same locked Python/NumPy/Cairo/OpenCV environment (`uv.lock`). Cross-CPU/cross-OS floating-point library upgrades may introduce ≤1 LSB differences.
 
 ### 4.3 Canonical 24 FPS Timeline & Quality Profiles
 All profiles share the exact same canonical **24 FPS** timeline, shot durations, and frame counts:
