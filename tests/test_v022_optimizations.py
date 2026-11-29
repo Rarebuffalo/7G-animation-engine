@@ -103,3 +103,20 @@ def test_alpha_aware_2d_srgb_lut_exhaustive_exact_match() -> None:
     straight_lut = srgb_rgba_u8_to_linear_premult_rgba(bgra, already_premultiplied=False)
     ref_straight = np.concatenate([srgb_to_linear(bgra[..., :3].astype(np.float32) / 255.0) * ref_alpha, ref_alpha], axis=-1).astype(np.float32)
     assert np.array_equal(straight_lut, ref_straight)
+
+
+def test_film_finishing_immutability_determinism_and_shoulder() -> None:
+    from renderers.python2d.lighting import apply_film_finishing
+
+    src = np.full((64, 48, 3), 0.35, dtype=np.float32)
+    src[:12, :12] = 1.25  # Above soft shoulder knee
+    src_copy = src.copy()
+
+    out1 = apply_film_finishing(src, frame_idx=5, seed=77, scale=0.5)
+    out2 = apply_film_finishing(src, frame_idx=5, seed=77, scale=0.5)
+    out3 = apply_film_finishing(src, frame_idx=6, seed=77, scale=0.5)
+
+    assert np.array_equal(src, src_copy)  # Input must never be mutated in-place
+    assert np.array_equal(out1, out2)
+    assert not np.array_equal(out1, out3)  # Deterministic per-frame grain preserved
+    assert float(out1.max()) <= 1.0 and float(out1.min()) >= 0.0

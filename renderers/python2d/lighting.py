@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import math
 from typing import Sequence
 
@@ -9,6 +10,17 @@ import cv2
 import numpy as np
 
 from core.color import f32, hex_to_linear
+
+
+@lru_cache(maxsize=12)
+def _cached_vignette_mask(h: int, w: int, vignette_amt: float) -> np.ndarray:
+    """Cache immutable read-only vignette multiplier tensor `(h, w, 1)`."""
+    y_n = np.linspace(-1.0, 1.0, h, dtype=f32)[:, None]
+    x_n = np.linspace(-1.0, 1.0, w, dtype=f32)[None, :]
+    r2 = x_n * x_n + (y_n * 0.92) ** 2
+    vig = np.clip(1.0 - vignette_amt * (r2 * 0.55), 0.55, 1.0)[..., None].astype(f32)
+    vig.setflags(write=False)
+    return vig
 
 
 def _lum(rgb: np.ndarray) -> np.ndarray:
@@ -310,40 +322,56 @@ def apply_film_finishing(
     vignette_amt: float = 0.22,
 ) -> np.ndarray:
     """Apply restrained highlight halation, optical vignette, and perceptual silver-halide film grain."""
-    img = linear_rgb.astype(f32)
+    img = np.array(linear_rgb, dtype=f32, copy=True)
+    h, w = img.shape[:2]
 
     # 1. Subtle warm highlight halation around bright apertures/lantern core
     if halation_amt > 0.0:
-        hi = np.maximum(0.0, img - halation_thresh)
-        halo = _fast_blur(hi, max(2.0, 16.0 * scale)) * 0.65 + _fast_blur(hi, max(4.0, 44.0 * scale)) * 0.35
-        halo *= np.array([1.15, 0.92, 0.72], dtype=f32)[None, None, :]
-        img = img + halo * halation_amt
+        hi = img - halation_thresh
+        np.maximum(hi, 0.0, out=hi)
+        if float(hi.max()) > 1e-6:
+            halo = _fast_blur(hi, max(2.0, 16.0 * scale))
+            np.multiply(halo, 0.65, out=halo)
+            halo2 = _fast_blur(hi, max(4.0, 44.0 * scale))
+            np.multiply(halo2, 0.35, out=halo2)
+            np.add(halo, halo2, out=halo)
+            del halo2, hi
+            tint = np.array([1.15 * halation_amt, 0.92 * halation_amt, 0.72 * halation_amt], dtype=f32)[None, None, :]
+            np.multiply(halo, tint, out=halo)
+            np.add(img, halo, out=img)
+            del halo
 
-    # 2. Gentle optical vignette
+    # 2. Gentle optical vignette (immutable resolution-cached mask, in-place multiply)
     if vignette_amt > 0.0:
-        h, w = img.shape[:2]
-        y_n = np.linspace(-1.0, 1.0, h, dtype=f32)[:, None]
-        x_n = np.linspace(-1.0, 1.0, w, dtype=f32)[None, :]
-        r2 = x_n * x_n + (y_n * 0.92) ** 2
-        vig = np.clip(1.0 - vignette_amt * (r2 * 0.55), 0.55, 1.0)[..., None]
-        img = img * vig
+        vig = _cached_vignette_mask(h, w, float(vignette_amt))
+        np.multiply(img, vig, out=img)
 
-    # Soft highlight shoulder to prevent harsh clipping above 1.0 before perceptual grain
+    # Soft highlight shoulder evaluated strictly on above-knee highlights
     knee = 0.85
-    over = np.maximum(0.0, img - knee)
-    img = np.where(img > knee, knee + 0.14 * np.tanh(over / 0.14), img)
-    img = np.clip(img, 0.0, 1.0).astype(f32)
+    over_mask = img > knee
+    if bool(over_mask.any()):
+        over = img[over_mask] - f32(knee)
+        img[over_mask] = f32(knee) + f32(0.14) * np.tanh(over / f32(0.14))
+    np.clip(img, 0.0, 1.0, out=img)
 
-    # 3. Perceptual-domain silver-halide grain (avoids linear-to-sRGB dark shadow noise amplification)
+    # 3. Perceptual-domain silver-halide grain using preallocated buffers via NumPy out=
     if grain_amt > 0.0:
-        h, w = img.shape[:2]
         rng = np.random.default_rng(abs(int(seed)) * 31337 + int(frame_idx) * 997)
         noise = rng.normal(0.0, 1.0, size=(h, w, 1)).astype(f32)
-        img_p = np.power(img, 1.0 / 2.2).astype(f32)
-        L_p = _lum(img_p)[..., None]
-        # Peak gently in lower-midtones, taper cleanly toward deep black & specular sky
-        env = np.clip(0.35 + 1.15 * L_p * (1.0 - 0.78 * L_p), 0.25, 0.95)
-        img_p = np.clip(img_p + noise * (grain_amt * env), 0.0, 1.0)
-        img = np.power(img_p, 2.2).astype(f32)
+        img_p = np.empty_like(img)
+        np.power(img, f32(1.0 / 2.2), out=img_p)
+        L_p = (img_p[..., 0] * f32(0.2126) + img_p[..., 1] * f32(0.7152) + img_p[..., 2] * f32(0.0722))[..., None]
+        env = L_p * f32(-0.78)
+        np.add(env, f32(1.0), out=env)
+        np.multiply(env, L_p, out=env)
+        np.multiply(env, f32(1.15), out=env)
+        np.add(env, f32(0.35), out=env)
+        np.clip(env, f32(0.25), f32(0.95), out=env)
+        np.multiply(env, f32(grain_amt), out=env)
+        np.multiply(noise, env, out=noise)
+        np.add(img_p, noise, out=img_p)
+        np.clip(img_p, 0.0, 1.0, out=img_p)
+        np.power(img_p, f32(2.2), out=img)
+        np.clip(img, 0.0, 1.0, out=img)
 
-    return np.clip(img, 0.0, 1.0).astype(f32)
+    return img
