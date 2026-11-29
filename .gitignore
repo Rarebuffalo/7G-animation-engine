@@ -10,4 +10,6 @@ films/*/review/*.png
 films/*/review/*/*.png
 films/*/review/*/*.mp4
 docs/benchmarks/delivery_crops/*.png
+docs/benchmarks/baseline_frames/
+docs/benchmarks/diff_crops/
 *.tmp
