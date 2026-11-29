@@ -98,11 +98,22 @@ class Shot(BaseShot):
         rpm = float(self._params.get("base_rpm", 14.0))
         light_angle = -math.pi * 0.78  # Warm lantern raking from bottom-left
 
-        # Layer 1: Grounded full astrolabe cradle casing & dark machined bronze housing bay (no floating disc!)
-        plate_cel = LocalizedCel(0, 0, w, h, supersample=st.ink.supersample)
+        # Layer 1: Grounded astrolabe cradle casing localized tightly to geometry ROI
         cx_main = w * 0.64 + dx_cam
         cy_main = h * 0.59 + dy_cam
         r_main = 415.0 * s * zoom
+        cx_mid = cx_main - r_main * 0.86
+        cy_mid = cy_main - r_main * 0.44
+        r_mid = r_main * 0.54
+        cx_top = cx_mid + r_main * 0.42
+        cy_top = cy_mid - r_main * 0.58
+        r_top = r_main * 0.32
+
+        px0 = 0
+        py0 = max(0, int(math.floor(min(h * 0.16, cy_top - r_top * 1.65) - 24 * s)))
+        px1 = w
+        py1 = h
+        plate_cel = LocalizedCel(px0, py0, max(16, px1 - px0), max(16, py1 - py0), supersample=st.ink.supersample)
 
         # Arched heavy dark-bronze chassis housing extending solidly across frame into cradle base
         housing_poly = np.array(
@@ -126,12 +137,6 @@ class Shot(BaseShot):
             plate_cel.stroke_tapered(pts_r, "#4e3932", ink_w * 0.72, alpha=0.68, pressure_seed=int(ring_r), closed=True)
 
         # Riveted mounting plate bay behind intermediate 16T & 12T gears
-        cx_mid = cx_main - r_main * 0.86
-        cy_mid = cy_main - r_main * 0.44
-        r_mid = r_main * 0.54
-        cx_top = cx_mid + r_main * 0.42
-        cy_top = cy_mid - r_main * 0.58
-        r_top = r_main * 0.32
         bay_sub = np.array(
             [
                 [cx_mid - r_mid * 1.22, cy_mid + r_mid * 0.95],
@@ -154,14 +159,21 @@ class Shot(BaseShot):
             bolt = np.array([(bx_b + br_b * math.cos(a), by_b + br_b * math.sin(a)) for a in np.linspace(0.0, math.tau, 7, endpoint=False)])
             plate_cel.fill(bolt, st.materials.metal_lit, closed=True)
             plate_cel.stroke_tapered(bolt, st.ink.ink_hex, ink_w * 0.65, pressure_seed=int(bx_b), closed=True)
-        _, _, back_rgba = plate_cel.to_roi_linear_premult()
-        # Modulate dark bronze housing subtly with brushed aged brass grain so backplate reads as real metal
+        prx0, pry0, back_roi = plate_cel.to_roi_linear_premult()
         brass_bg_full = cv2.resize(self._brass_tex, (w, h), interpolation=cv2.INTER_LINEAR)
         bg_mod = np.clip(0.75 + 0.45 * (brass_bg_full / max(0.05, float(brass_bg_full.mean()))), 0.62, 1.30)
-        back_rgba[..., :3] = back_rgba[..., :3] * bg_mod
+        bh_p, bw_p = back_roi.shape[:2]
+        back_roi[..., :3] = back_roi[..., :3] * bg_mod[pry0 : pry0 + bh_p, prx0 : prx0 + bw_p]
+        back_rgba = np.zeros((h, w, 4), dtype=f32)
+        back_rgba[pry0 : pry0 + bh_p, prx0 : prx0 + bw_p] = back_roi
 
-        # Layer 2: Intermeshing gear train on full 2x supersampled mech cel
-        gear_cel = LocalizedCel(0, 0, w, h, supersample=st.ink.supersample)
+        # Layer 2: Intermeshing gear train bounded to tight supersampled ROI
+        pad_g = int(math.ceil(24 * s * zoom)) + 20
+        gx0 = max(0, int(math.floor(cx_mid - r_mid - pad_g)))
+        gy0 = max(0, int(math.floor(cy_top - r_top * 1.4 - 60 * s - pad_g)))
+        gx1 = min(w, int(math.ceil(cx_main + r_main * 1.06 + pad_g)))
+        gy1 = min(h, int(math.ceil(cy_main + r_main * 1.06 + pad_g)))
+        gear_cel = LocalizedCel(gx0, gy0, max(16, gx1 - gx0), max(16, gy1 - gy0), supersample=st.ink.supersample)
 
         # Intermediate driven gear (center-left, 16T meshing cleanly against 28T main gear)
         cx_mid = cx_main - r_main * 0.86
@@ -229,15 +241,16 @@ class Shot(BaseShot):
             gear_cel.fill(cap, st.materials.metal_rim, closed=True)
             gear_cel.stroke_tapered(cap, st.ink.ink_hex, ink_w * 0.9, pressure_seed=int(bx), closed=True)
 
-        _, _, gear_rgba = gear_cel.to_roi_linear_premult()
-        # Modulate all gear metal with concentric aged brushed brass texture
-        brass_full = cv2.resize(self._brass_tex, (w, h), interpolation=cv2.INTER_LINEAR)
-        brass_mod = np.clip(0.74 + 0.48 * (brass_full / max(0.05, float(brass_full.mean()))), 0.62, 1.35)
-        gear_rgba[..., :3] = gear_rgba[..., :3] * brass_mod
-        gear_rgba[..., :3] = add_surface_rim_highlight(
-            gear_rgba[..., :3], gear_rgba[..., 3], dir_xy=(0.75, -0.65),
+        grx0, gry0, gear_roi = gear_cel.to_roi_linear_premult()
+        gh_r, gw_r = gear_roi.shape[:2]
+        brass_mod = np.clip(0.74 + 0.48 * (brass_bg_full / max(0.05, float(brass_bg_full.mean()))), 0.62, 1.35)
+        gear_roi[..., :3] = gear_roi[..., :3] * brass_mod[gry0 : gry0 + gh_r, grx0 : grx0 + gw_r]
+        gear_roi[..., :3] = add_surface_rim_highlight(
+            gear_roi[..., :3], gear_roi[..., 3], dir_xy=(0.75, -0.65),
             rim_hex=st.palette.key_cool, width_px=max(1.5, 3.5 * s), strength=0.40
-        ) * gear_rgba[..., 3:4]
+        ) * gear_roi[..., 3:4]
+        gear_rgba = np.zeros((h, w, 4), dtype=f32)
+        gear_rgba[gry0 : gry0 + gh_r, grx0 : grx0 + gw_r] = gear_roi
 
         # Composite backdrop -> chassis shadow & backplate -> gear train cast shadow -> gears
         frame_rgb = over_premult(self._bg_plate, back_rgba)
@@ -250,10 +263,16 @@ class Shot(BaseShot):
         frame_rgb = add_lantern_illumination(frame_rgb, lx, ly, radius_px=max(160.0, 680.0 * s), warm_hex=st.palette.accent_warm, intensity=0.52 * flicker, core_hex=st.palette.accent_core)
         frame_rgb = render_dust_motes(frame_rgb, self._dust_specs, t_cam, s, lantern_xy=(w * 0.14, h * 0.82), lantern_radius=550.0 * s, warm_hex=st.palette.accent_core, cool_hex=st.palette.key_cool)
 
-        # Out-of-focus foreground bronze cradle strut framing bottom-left corner
-        fg_cel = LocalizedCel(0, 0, w, h, supersample=1)
+        # Out-of-focus foreground bronze cradle strut localized to padded bottom-left corner ROI
+        fg_y0 = max(0, int(h * 0.70) - int(math.ceil(28 * s)))
+        fg_w1 = min(w, int(w * 0.36) + int(math.ceil(28 * s)))
+        fg_cel = LocalizedCel(0, fg_y0, max(16, fg_w1), max(16, h - fg_y0), supersample=1)
         fg_cel.fill(np.array([[0, h * 0.74], [w * 0.24, h * 0.88], [w * 0.30, h], [0, h]], dtype=np.float64), st.palette.shadow_deep, alpha=0.95, closed=True)
-        _, _, fg_rgba = fg_cel.to_roi_linear_premult()
-        frame_rgb = over_premult(frame_rgb, apply_disc_bokeh(fg_rgba, st.bokeh_radius(ctx) * 1.2, chromatic_px=0.9 * s))
+        frx0, fry0, fg_roi = fg_cel.to_roi_linear_premult()
+        fg_full = np.zeros((h, w, 4), dtype=f32)
+        fg_full[fry0 : fry0 + fg_roi.shape[0], frx0 : frx0 + fg_roi.shape[1]] = apply_disc_bokeh(
+            fg_roi, st.bokeh_radius(ctx) * 1.2, chromatic_px=0.9 * s
+        )
+        frame_rgb = over_premult(frame_rgb, fg_full)
 
         return st.finish(frame_rgb, local_frame, ctx)

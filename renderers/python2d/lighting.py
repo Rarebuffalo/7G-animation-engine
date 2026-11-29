@@ -51,6 +51,18 @@ def apply_directional_and_ambient(
     return (linear_rgb * light_field).astype(f32)
 
 
+def _alpha_bbox(alpha: np.ndarray, threshold: float = 1e-7) -> tuple[int, int, int, int] | None:
+    rows = np.any(alpha > threshold, axis=1)
+    if not rows.any():
+        return None
+    cols = np.any(alpha > threshold, axis=0)
+    y0 = int(np.argmax(rows))
+    y1 = int(len(rows) - np.argmax(rows[::-1]))
+    x0 = int(np.argmax(cols))
+    x1 = int(len(cols) - np.argmax(cols[::-1]))
+    return x0, y0, x1, y1
+
+
 def add_surface_rim_highlight(
     linear_rgb: np.ndarray,
     occluder_alpha: np.ndarray,
@@ -66,11 +78,33 @@ def add_surface_rim_highlight(
     norm = max(1e-6, math.hypot(dx, dy))
     sx = -(dx / norm) * width_px
     sy = -(dy / norm) * width_px
+    c_rim = hex_to_linear(rim_hex)[None, None, :]
+
+    bbox = _alpha_bbox(occluder_alpha)
+    if bbox is None:
+        return linear_rgb.astype(f32).copy()
+    x0, y0, x1, y1 = bbox
+    blur_sig = max(0.8, width_px * 0.35)
+    pad = int(math.ceil(max(abs(sx), abs(sy)) + blur_sig * 4.5)) + 4
+    rx0, ry0 = max(0, x0 - pad), max(0, y0 - pad)
+    rx1, ry1 = min(w, x1 + pad), min(h, y1 + pad)
+    rw, rh = rx1 - rx0, ry1 - ry0
+
+    if rw * rh < int(0.75 * w * h):
+        M = np.float32([[1.0, 0.0, sx], [0.0, 1.0, sy]])
+        a_roi = occluder_alpha[ry0:ry1, rx0:rx1].astype(f32)
+        shifted = cv2.warpAffine(a_roi, M, (rw, rh), borderMode=cv2.BORDER_REPLICATE)
+        edge = np.clip(a_roi * (1.0 - np.clip(shifted, 0.0, 1.0)), 0.0, 1.0)
+        edge = _fast_blur(edge, blur_sig)[..., None]
+        out = linear_rgb.astype(f32).copy()
+        patch = out[ry0:ry1, rx0:rx1]
+        out[ry0:ry1, rx0:rx1] = patch + c_rim * (edge * strength) * (1.0 - np.clip(patch, 0.0, 1.0) * 0.35)
+        return out
+
     M = np.float32([[1.0, 0.0, sx], [0.0, 1.0, sy]])
     shifted = cv2.warpAffine(occluder_alpha.astype(f32), M, (w, h), borderMode=cv2.BORDER_REPLICATE)
     edge = np.clip(occluder_alpha.astype(f32) * (1.0 - np.clip(shifted, 0.0, 1.0)), 0.0, 1.0)
-    edge = _fast_blur(edge, max(0.8, width_px * 0.35))[..., None]
-    c_rim = hex_to_linear(rim_hex)[None, None, :]
+    edge = _fast_blur(edge, blur_sig)[..., None]
     return (linear_rgb + c_rim * (edge * strength) * (1.0 - np.clip(linear_rgb, 0.0, 1.0) * 0.35)).astype(f32)
 
 
@@ -122,10 +156,40 @@ def project_contact_shadow(
 ) -> np.ndarray:
     """Cast a coherent directional contact shadow from an occluder's alpha silhouette."""
     h, w = base_linear.shape[:2]
+    c_sh = hex_to_linear(shadow_hex)[None, None, :]
+    bbox = _alpha_bbox(occluder_alpha)
+    if bbox is None or opacity <= 0.0:
+        return base_linear.astype(f32).copy()
+
+    x0, y0, x1, y1 = bbox
+    pad = int(math.ceil(max(0.0, float(blur_sigma)) * 4.5)) + 6
+    dx0 = max(0, int(math.floor(x0 + shift_x)) - pad)
+    dy0 = max(0, int(math.floor(y0 + shift_y)) - pad)
+    dx1 = min(w, int(math.ceil(x1 + shift_x)) + pad)
+    dy1 = min(h, int(math.ceil(y1 + shift_y)) + pad)
+    if dx1 <= dx0 or dy1 <= dy0:
+        return base_linear.astype(f32).copy()
+
+    rw, rh = dx1 - dx0, dy1 - dy0
+    if rw * rh < int(0.75 * w * h):
+        # Shift cropped non-zero source region directly into destination ROI coordinates (exact match)
+        sx0 = max(0, x0 - 2)
+        sy0 = max(0, y0 - 2)
+        sx1 = min(w, x1 + 2)
+        sy1 = min(h, y1 + 2)
+        M = np.float32([[1.0, 0.0, shift_x + (sx0 - dx0)], [0.0, 1.0, shift_y + (sy0 - dy0)]])
+        shifted = cv2.warpAffine(
+            occluder_alpha[sy0:sy1, sx0:sx1].astype(f32), M, (rw, rh), borderMode=cv2.BORDER_CONSTANT
+        )
+        soft = np.clip(_fast_blur(shifted, blur_sigma), 0.0, 1.0)[..., None] * opacity
+        out = base_linear.astype(f32).copy()
+        patch = out[dy0:dy1, dx0:dx1]
+        out[dy0:dy1, dx0:dx1] = patch * (1.0 - soft) + patch * c_sh * soft
+        return out
+
     M = np.float32([[1.0, 0.0, shift_x], [0.0, 1.0, shift_y]])
     shifted = cv2.warpAffine(occluder_alpha.astype(f32), M, (w, h), borderMode=cv2.BORDER_CONSTANT)
     soft = np.clip(_fast_blur(shifted, blur_sigma), 0.0, 1.0)[..., None] * opacity
-    c_sh = hex_to_linear(shadow_hex)[None, None, :]
     return (base_linear * (1.0 - soft) + base_linear * c_sh * soft).astype(f32)
 
 
@@ -140,31 +204,41 @@ def add_volumetric_shaft(
 ) -> np.ndarray:
     """Blend a soft streaked atmospheric light shaft from a 4-point screen quad."""
     h, w = linear_rgb.shape[:2]
-    mask = np.zeros((h, w), dtype=f32)
-    poly = np.asarray(quad_pts, dtype=np.int32)
-    cv2.fillPoly(mask, [poly], 1.0, cv2.LINE_AA)
+    q = np.asarray(quad_pts, dtype=np.float64)
+    pad = int(math.ceil(max(0.0, float(soft_px)) * 4.5)) + 8
+    rx0 = max(0, ((int(math.floor(float(q[:, 0].min()))) - pad) // 4) * 4)
+    ry0 = max(0, ((int(math.floor(float(q[:, 1].min()))) - pad) // 4) * 4)
+    rx1 = min(w, ((int(math.ceil(float(q[:, 0].max()))) + pad + 3) // 4) * 4)
+    ry1 = min(h, ((int(math.ceil(float(q[:, 1].max()))) + pad + 3) // 4) * 4)
+    if rx1 <= rx0 or ry1 <= ry0:
+        return linear_rgb.astype(f32).copy()
+
+    rw, rh = rx1 - rx0, ry1 - ry0
+    mask = np.zeros((rh, rw), dtype=f32)
+    poly_local = np.asarray(quad_pts, dtype=np.int32) - np.array([[rx0, ry0]], dtype=np.int32)
+    cv2.fillPoly(mask, [poly_local], 1.0, cv2.LINE_AA)
     mask = _fast_blur(mask, soft_px)
 
-    # Gentle lengthwise streaks perpendicular to beam axis
-    q = np.asarray(quad_pts, dtype=np.float64)
     top = (q[0] + q[1]) * 0.5
     bot = (q[2] + q[3]) * 0.5
     d = bot - top
     d_len = max(1e-5, math.hypot(d[0], d[1]))
     nrm = np.array([-d[1] / d_len, d[0] / d_len], dtype=f32)
 
-    yy, xx = np.mgrid[0:h, 0:w].astype(f32)
+    yy, xx = np.mgrid[ry0:ry1, rx0:rx1].astype(f32)
     u = (xx - float(top[0])) * nrm[0] + (yy - float(top[1])) * nrm[1]
     rng = np.random.default_rng(seed)
     noise_1d = rng.standard_normal(256).astype(f32)
     noise_1d = np.convolve(noise_1d, np.hanning(9) / 4.5, mode="same").astype(f32)
     uu = np.clip((u + w * 0.4) / max(1.0, w * 0.8) * 255.0, 0.0, 255.0)
-    streaks = np.interp(uu.ravel(), np.arange(256), noise_1d).reshape(h, w).astype(f32)
+    streaks = np.interp(uu.ravel(), np.arange(256), noise_1d).reshape(rh, rw).astype(f32)
 
     beam = np.clip(mask * (1.0 + 0.28 * streaks), 0.0, 1.0)[..., None] * intensity
     c_beam = hex_to_linear(color_hex)[None, None, :]
-    # Screen-like additive scatter in linear light
-    return (linear_rgb + c_beam * beam * (1.0 - np.clip(linear_rgb, 0.0, 1.0) * 0.45)).astype(f32)
+    out = linear_rgb.astype(f32).copy()
+    patch = out[ry0:ry1, rx0:rx1]
+    out[ry0:ry1, rx0:rx1] = patch + c_beam * beam * (1.0 - np.clip(patch, 0.0, 1.0) * 0.45)
+    return out
 
 
 def render_dust_motes(

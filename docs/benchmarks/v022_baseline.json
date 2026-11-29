@@ -1,0 +1,105 @@
+{
+  "workloads": [
+    {
+      "film_id": "001_midnight_astrolabe",
+      "shot_id": "s01_observatory_astrolabe",
+      "frames": [
+        12,
+        60,
+        108
+      ],
+      "cold_setup_sec": 2.1658,
+      "warm_setup_median_sec": 0.0658,
+      "warm_frame_median_sec": 1.6455,
+      "warm_frame_min_sec": 1.4961,
+      "warm_frame_max_sec": 1.863,
+      "warm_frame_stdev_sec": 0.1558,
+      "cold_peak_pss_mb": 659.3,
+      "warm_peak_pss_mb": 856.58,
+      "warm_peak_rss_mb": 865.39,
+      "cache_bytes": 72832237,
+      "diff_vs_baseline": []
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s01_exterior_observatory",
+      "frames": [
+        10,
+        36,
+        62
+      ],
+      "cold_setup_sec": 3.5097,
+      "warm_setup_median_sec": 0.0845,
+      "warm_frame_median_sec": 0.5666,
+      "warm_frame_min_sec": 0.5485,
+      "warm_frame_max_sec": 0.6961,
+      "warm_frame_stdev_sec": 0.0549,
+      "cold_peak_pss_mb": 1025.68,
+      "warm_peak_pss_mb": 851.83,
+      "warm_peak_rss_mb": 860.64,
+      "cache_bytes": 89432652,
+      "diff_vs_baseline": []
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s02_interior_reveal",
+      "frames": [
+        10,
+        36,
+        62
+      ],
+      "cold_setup_sec": 2.5823,
+      "warm_setup_median_sec": 0.065,
+      "warm_frame_median_sec": 1.8476,
+      "warm_frame_min_sec": 1.7873,
+      "warm_frame_max_sec": 1.9088,
+      "warm_frame_stdev_sec": 0.0574,
+      "cold_peak_pss_mb": 911.11,
+      "warm_peak_pss_mb": 899.33,
+      "warm_peak_rss_mb": 908.15,
+      "cache_bytes": 72832238,
+      "diff_vs_baseline": []
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s03_mechanical_awakening",
+      "frames": [
+        16,
+        48,
+        49,
+        80
+      ],
+      "cold_setup_sec": 0.8223,
+      "warm_setup_median_sec": 0.0116,
+      "warm_frame_median_sec": 1.3817,
+      "warm_frame_min_sec": 1.3572,
+      "warm_frame_max_sec": 1.5057,
+      "warm_frame_stdev_sec": 0.055,
+      "cold_peak_pss_mb": 864.87,
+      "warm_peak_pss_mb": 864.88,
+      "warm_peak_rss_mb": 873.7,
+      "cache_bytes": 28423069,
+      "diff_vs_baseline": []
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s04_the_discovery",
+      "frames": [
+        18,
+        60,
+        102
+      ],
+      "cold_setup_sec": 2.012,
+      "warm_setup_median_sec": 0.0427,
+      "warm_frame_median_sec": 1.4949,
+      "warm_frame_min_sec": 1.3964,
+      "warm_frame_max_sec": 1.5791,
+      "warm_frame_stdev_sec": 0.0691,
+      "cold_peak_pss_mb": 898.98,
+      "warm_peak_pss_mb": 861.3,
+      "warm_peak_rss_mb": 870.12,
+      "cache_bytes": 56744548,
+      "diff_vs_baseline": []
+    }
+  ]
+}

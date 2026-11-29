@@ -190,10 +190,15 @@ class Shot(BaseShot):
         rpm = float(self._params.get("base_rpm", 10.0))
         light_angle = -math.pi * 0.72
 
-        cel = LocalizedCel(0, 0, w, h, supersample=st.ink.supersample)
+        base_y = cy + radius_px * 1.14
+        pad_c = int(math.ceil(radius_px * 0.20)) + 20
+        cx0 = max(0, int(math.floor(cx - radius_px * 1.12 - pad_c)))
+        cy0 = max(0, int(math.floor(cy - radius_px * 1.05 - pad_c)))
+        cx1 = min(w, int(math.ceil(cx + radius_px * 1.12 + pad_c)))
+        cy1 = min(h, int(math.ceil(base_y + radius_px * 0.24 + pad_c)))
+        cel = LocalizedCel(cx0, cy0, max(16, cx1 - cx0), max(16, cy1 - cy0), supersample=st.ink.supersample)
 
         # 0. Grounded outer meridian cradle arms & bronze pedestal base framing the astrolabe (continuity from Shots 2 & 3)
-        base_y = cy + radius_px * 1.14
         for sgn, so in ((-1.0, 0), (1.0, 2)):
             draw_curved_bracket_cel(
                 cel,
@@ -286,18 +291,23 @@ class Shot(BaseShot):
         cel.fill(np.array([tip, tail, c_b]), st.materials.metal_lit, closed=True)
         cel.stroke_tapered(np.array([tip, c_a, tail, c_b]), st.ink.ink_hex, ink_w * 0.72, pressure_seed=draw_idx + 91, closed=True)
 
-        _, _, mech_rgba = cel.to_roi_linear_premult()
+        mrx0, mry0, mech_roi = cel.to_roi_linear_premult()
+        mh_r, mw_r = mech_roi.shape[:2]
         brass_full = cv2.resize(self._brass_tex, (w, h), interpolation=cv2.INTER_LINEAR)
-        brass_mod = np.clip(0.84 + 0.30 * (brass_full / max(0.05, float(brass_full.mean()))), 0.74, 1.24)
+        brass_mod = np.clip(0.84 + 0.30 * (brass_full / max(0.05, float(brass_full.mean()))), 0.74, 1.24)[
+            mry0 : mry0 + mh_r, mrx0 : mrx0 + mw_r
+        ]
         # Preserve crisp vellum parchment brightness inside revealed interior map while texturing outer brass
-        yy, xx = np.mgrid[0:h, 0:w].astype(f32)
+        yy, xx = np.mgrid[mry0 : mry0 + mh_r, mrx0 : mrx0 + mw_r].astype(f32)
         in_map = (np.hypot(xx - cx, yy - cy) < radius_px * 0.66)[..., None]
-        mech_rgba[..., :3] = np.where(in_map, mech_rgba[..., :3], mech_rgba[..., :3] * brass_mod)
-        mech_rgba[..., :3] = add_surface_rim_highlight(
-            mech_rgba[..., :3], mech_rgba[..., 3], dir_xy=(0.70, -0.70), rim_hex=st.palette.key_cool,
+        mech_roi[..., :3] = np.where(in_map, mech_roi[..., :3], mech_roi[..., :3] * brass_mod)
+        mech_roi[..., :3] = add_surface_rim_highlight(
+            mech_roi[..., :3], mech_roi[..., 3], dir_xy=(0.70, -0.70), rim_hex=st.palette.key_cool,
             width_px=max(1.5, 3.2 * s), strength=0.32
-        ) * mech_rgba[..., 3:4]
+        ) * mech_roi[..., 3:4]
 
+        mech_rgba = np.zeros((h, w, 4), dtype=f32)
+        mech_rgba[mry0 : mry0 + mh_r, mrx0 : mrx0 + mw_r] = mech_roi
         frame_rgb = project_contact_shadow(frame_rgb, mech_rgba[..., 3], shift_x=14.0 * s, shift_y=20.0 * s, blur_sigma=max(3.0, 10.0 * s), shadow_hex=st.palette.shadow_deep, opacity=0.68)
         frame_rgb = over_premult(frame_rgb, mech_rgba)
 
