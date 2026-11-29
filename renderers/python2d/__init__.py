@@ -30,6 +30,7 @@ from renderers.python2d.paint import (
     paint_night_clouds,
     paint_weathered_stone,
 )
+from renderers.python2d.pose_cache import HeldPoseCache
 from renderers.python2d.primitives import (
     ParticleSpec,
     build_gradient_grid_plate,
@@ -49,6 +50,7 @@ __all__ = [
     "BACKEND_VERSION",
     "CairoLayer",
     "Camera3D",
+    "HeldPoseCache",
     "LocalizedCel",
     "NEAR_PLANE",
     "ParticleSpec",

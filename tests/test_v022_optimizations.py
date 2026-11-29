@@ -155,3 +155,40 @@ def test_camera3d_warp_plane_horizon_near_clip_and_parity() -> None:
 
     assert float(np.max(np.abs(got - ref))) < 2e-5
 
+
+def test_held_pose_cache_hits_eviction_and_key_invalidation() -> None:
+    from renderers.python2d import HeldPoseCache, quantize_exposure
+
+    cache = HeldPoseCache(maxsize=2)
+    renders = 0
+
+    def _make_builder(val: float):
+        def _build() -> tuple[int, int, np.ndarray]:
+            nonlocal renders
+            renders += 1
+            return 10, 20, np.full((8, 8, 4), val, dtype=np.float32)
+
+        return _build
+
+    # Consecutive frames quantized on twos share draw_idx -> 1 render, 1 hit
+    d0 = quantize_exposure(0, exposure=2)
+    d1 = quantize_exposure(1, exposure=2)
+    assert d0 == d1 == 0
+    k0 = ("gear", d0, 1.0, 1080)
+    k1 = ("gear", d1, 1.0, 1080)
+    a = cache.get_or_render(k0, _make_builder(0.5))
+    b = cache.get_or_render(k1, _make_builder(0.5))
+    assert a[2] is b[2]
+    assert cache.hits == 1 and cache.misses == 1 and renders == 1
+    assert not b[2].flags.writeable  # Cached entry must stay read-only
+
+    # Changing camera zoom or draw_idx misses cleanly (no stale pose bleed)
+    cache.get_or_render(("gear", d0, 1.005, 1080), _make_builder(0.7))
+    cache.get_or_render(("gear", quantize_exposure(2, exposure=2), 1.005, 1080), _make_builder(0.9))
+    assert len(cache) == 2  # Strictly bounded LRU maxsize=2
+    assert renders == 3
+    # Oldest entry ("gear", 0, 1.0, 1080) was evicted after accessing others
+    cache.get_or_render(k0, _make_builder(0.5))
+    assert renders == 4
+
+
