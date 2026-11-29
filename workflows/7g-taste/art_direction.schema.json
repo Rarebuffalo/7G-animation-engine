@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "7G Taste V0.1 Art Direction Configuration",
+  "description": "Backend-independent artistic instructions interpreted by each style pack or hybrid pipeline.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "creative_declaration",
+    "dials",
+    "color_palette",
+    "exposure_timing"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "7g-taste/v0.1" },
+    "project_id": { "type": "string", "minLength": 1 },
+    "creative_declaration": {
+      "type": "object",
+      "required": ["premise", "time_and_weather", "hero_shot", "visual_style_target"],
+      "properties": {
+        "premise": { "type": "string" },
+        "time_and_weather": { "type": "string" },
+        "hero_shot": { "type": "string" },
+        "visual_style_target": { "type": "string" }
+      }
+    },
+    "dials": {
+      "type": "object",
+      "required": [
+        "realism",
+        "environmental_detail",
+        "animation_intensity",
+        "ink_outline_strength",
+        "painted_texture_richness",
+        "lighting_contrast"
+      ],
+      "properties": {
+        "realism": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "environmental_detail": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "animation_intensity": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "ink_outline_strength": { "type": "string", "enum": ["none", "subtle", "medium", "bold", "brush"] },
+        "painted_texture_richness": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "lighting_contrast": { "type": "string", "enum": ["soft", "balanced", "dramatic", "chiaroscuro"] }
+      }
+    },
+    "color_palette": {
+      "type": "object",
+      "required": ["key_light_hex", "shadow_polarity_hex", "focal_accent_hex", "mood_notes"],
+      "properties": {
+        "key_light_hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "shadow_polarity_hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "focal_accent_hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "mood_notes": { "type": "string" }
+      }
+    },
+    "exposure_timing": {
+      "type": "object",
+      "required": ["camera", "hero_action", "secondary_motion"],
+      "properties": {
+        "camera": { "type": "string", "enum": ["ones", "twos"] },
+        "hero_action": { "type": "string", "enum": ["ones", "twos", "threes", "mixed"] },
+        "secondary_motion": { "type": "string", "enum": ["ones", "twos", "threes", "staggered"] }
+      }
+    }
+  }
+}

@@ -25,8 +25,9 @@ from core.cache import (
 from core.compositor import linear_rgb_to_srgb_u8
 from core.config import FilmConfig, QualityProfile, ShotConfig
 from core.context import RenderContext
+from core.execution import CancellationController, ExecutionProfile
 from core.shot import Shot, validate_frame_output
-from core.telemetry import ProcessTreeMonitor
+from core.telemetry import ProcessTreeMonitor, sample_system_memory_mb
 from core.timeline import Timeline
 
 # Worker-process globals initialized once per Pool worker
@@ -89,6 +90,8 @@ class RenderShotResult:
     max_processes: int
     plate_hits: int
     plate_misses: int
+    min_system_avail_mb: float = 0.0
+    peak_swap_used_mb: float = 0.0
 
 
 def _peak_rss_mb() -> float:
@@ -344,14 +347,19 @@ def render_shot(
     profile: QualityProfile,
     repo_root: Path,
     *,
-    workers: int = 1,
+    workers: int | None = None,
     force: bool = False,
     use_cache: bool = True,
     ffmpeg_bin: str = "ffmpeg",
+    exec_profile: ExecutionProfile | None = None,
+    cancel_token: CancellationController | None = None,
 ) -> RenderShotResult:
     """Render an independent shot to out/<shot_id>.mkv with atomic cache promotion."""
-    if workers < 1:
-        raise ValueError(f"workers must be >= 1, got {workers}")
+    eff_workers = workers if workers is not None else (exec_profile.workers if exec_profile is not None else 1)
+    if eff_workers < 1:
+        raise ValueError(f"workers must be >= 1, got {eff_workers}")
+    if cancel_token is not None:
+        cancel_token.raise_if_cancelled(f"before shot {shot_cfg.id}")
 
     t0 = time.perf_counter()
     ctx = build_render_context(film, shot_cfg, profile, repo_root, use_cache=use_cache)
@@ -362,6 +370,7 @@ def render_shot(
     entry = shot_cache.entry(shot_cfg.id, ctx.shot_fingerprint, enc_fp)
 
     if use_cache and not force and shot_cache.is_valid(entry, shot_cfg.frames, _probe_frame_count):
+        sys_mem = sample_system_memory_mb()
         return RenderShotResult(
             shot_id=shot_cfg.id,
             mkv_path=entry.mkv_path,
@@ -373,6 +382,8 @@ def render_shot(
             max_processes=1,
             plate_hits=ctx.cache.hits,
             plate_misses=ctx.cache.misses,
+            min_system_avail_mb=sys_mem.mem_available_mb,
+            peak_swap_used_mb=sys_mem.swap_used_mb,
         )
 
     fd, tmp_name = tempfile.mkstemp(prefix=f".{shot_cfg.id}.", suffix=".tmp.mkv", dir=str(out_dir))
@@ -396,10 +407,12 @@ def render_shot(
 
         try:
             try:
-                if workers == 1:
+                if eff_workers == 1:
                     shot = instantiate_shot(film, shot_cfg)
                     shot.setup(ctx, shot_cfg.params)
                     for f in range(shot_cfg.frames):
+                        if cancel_token is not None:
+                            cancel_token.raise_if_cancelled(f"{shot_cfg.id} frame {f}")
                         linear_rgb = validate_frame_output(shot.frame(f, ctx), ctx)
                         rgb_bytes = linear_rgb_to_srgb_u8(linear_rgb).tobytes()
                         proc.stdin.write(rgb_bytes)
@@ -411,11 +424,15 @@ def render_shot(
 
                     mp_ctx = mp.get_context("spawn")
                     with mp_ctx.Pool(
-                        processes=workers,
+                        processes=eff_workers,
                         initializer=_init_worker,
                         initargs=(film, shot_cfg, ctx),
                     ) as pool:
-                        for rgb_bytes in pool.imap(_render_worker_frame, range(shot_cfg.frames), chunksize=1):
+                        for f_idx, rgb_bytes in enumerate(
+                            pool.imap(_render_worker_frame, range(shot_cfg.frames), chunksize=1)
+                        ):
+                            if cancel_token is not None:
+                                cancel_token.raise_if_cancelled(f"{shot_cfg.id} frame {f_idx}")
                             proc.stdin.write(rgb_bytes)
             except BrokenPipeError as exc:
                 stderr_text = proc.stderr.read().decode("utf-8", errors="replace")
@@ -469,6 +486,8 @@ def render_shot(
         max_processes=mem.max_processes,
         plate_hits=ctx.cache.hits,
         plate_misses=ctx.cache.misses,
+        min_system_avail_mb=mem.min_system_avail_mb,
+        peak_swap_used_mb=mem.peak_swap_used_mb,
     )
 
 
@@ -478,10 +497,12 @@ def assemble_film(
     repo_root: Path,
     *,
     output_path: Path | None = None,
-    workers: int = 1,
+    workers: int | None = None,
     force: bool = False,
     use_cache: bool = True,
     ffmpeg_bin: str = "ffmpeg",
+    exec_profile: ExecutionProfile | None = None,
+    cancel_token: CancellationController | None = None,
 ) -> tuple[Path, list[RenderShotResult], VideoProbe]:
     """Ensure all shots are rendered & verified, then concat cleanly into an MP4 master."""
     timeline = Timeline(film)
@@ -496,6 +517,8 @@ def assemble_film(
             force=force,
             use_cache=use_cache,
             ffmpeg_bin=ffmpeg_bin,
+            exec_profile=exec_profile,
+            cancel_token=cancel_token,
         )
         results.append(res)
 

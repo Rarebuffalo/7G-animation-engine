@@ -10,10 +10,50 @@ from pathlib import Path
 
 
 @dataclass(frozen=True)
+class SystemMemorySample:
+    mem_total_mb: float
+    mem_available_mb: float
+    swap_total_mb: float
+    swap_free_mb: float
+    swap_used_mb: float
+
+
+@dataclass(frozen=True)
 class MemorySample:
     peak_pss_mb: float
     peak_rss_mb: float
     max_processes: int
+    min_system_avail_mb: float = 0.0
+    peak_swap_used_mb: float = 0.0
+
+
+def sample_system_memory_mb() -> SystemMemorySample:
+    """Read host RAM availability and swap usage from /proc/meminfo."""
+    meminfo = Path("/proc/meminfo")
+    vals: dict[str, int] = {}
+    try:
+        for line in meminfo.read_text(encoding="utf-8", errors="ignore").splitlines():
+            parts = line.split(":", 1)
+            if len(parts) != 2:
+                continue
+            tokens = parts[1].strip().split()
+            if tokens and tokens[0].isdigit():
+                vals[parts[0]] = int(tokens[0])
+    except OSError:
+        return SystemMemorySample(0.0, 0.0, 0.0, 0.0, 0.0)
+
+    mem_total = vals.get("MemTotal", 0)
+    mem_avail = vals.get("MemAvailable", vals.get("MemFree", 0))
+    swap_total = vals.get("SwapTotal", 0)
+    swap_free = vals.get("SwapFree", swap_total)
+    swap_used = max(0, swap_total - swap_free)
+    return SystemMemorySample(
+        mem_total_mb=round(mem_total / 1024.0, 2),
+        mem_available_mb=round(mem_avail / 1024.0, 2),
+        swap_total_mb=round(swap_total / 1024.0, 2),
+        swap_free_mb=round(swap_free / 1024.0, 2),
+        swap_used_mb=round(swap_used / 1024.0, 2),
+    )
 
 
 def _read_proc_children_map() -> dict[int, list[int]]:
@@ -108,6 +148,8 @@ class ProcessTreeMonitor:
         self._peak_pss_kb = 0
         self._peak_rss_kb = 0
         self._max_procs = 1
+        self._min_sys_avail_mb = float("inf")
+        self._peak_swap_used_mb = 0.0
 
     def _sample_once(self) -> None:
         pss_kb, rss_kb, n_procs = sample_process_tree_kb(self.root_pid)
@@ -117,6 +159,11 @@ class ProcessTreeMonitor:
             self._peak_rss_kb = rss_kb
         if n_procs > self._max_procs:
             self._max_procs = n_procs
+        sys_mem = sample_system_memory_mb()
+        if sys_mem.mem_available_mb > 0.0 and sys_mem.mem_available_mb < self._min_sys_avail_mb:
+            self._min_sys_avail_mb = sys_mem.mem_available_mb
+        if sys_mem.swap_used_mb > self._peak_swap_used_mb:
+            self._peak_swap_used_mb = sys_mem.swap_used_mb
 
     def _run(self) -> None:
         while not self._stop.is_set():
@@ -136,8 +183,11 @@ class ProcessTreeMonitor:
         self._sample_once()
 
     def result(self) -> MemorySample:
+        avail_mb = 0.0 if self._min_sys_avail_mb == float("inf") else round(self._min_sys_avail_mb, 2)
         return MemorySample(
             peak_pss_mb=round(self._peak_pss_kb / 1024.0, 2),
             peak_rss_mb=round(self._peak_rss_kb / 1024.0, 2),
             max_processes=self._max_procs,
+            min_system_avail_mb=avail_mb,
+            peak_swap_used_mb=round(self._peak_swap_used_mb, 2),
         )

@@ -1,0 +1,19 @@
+{
+  "assets": [
+    {
+      "id": "mid_observatory_workshop",
+      "raw_relpath": "workshop_interior_raw.png",
+      "kind": "cutout",
+      "matte_mode": "arch",
+      "arch": [0.56, 0.31, 0.27, 0.20, 0.56],
+      "invert_mask": true,
+      "softness_px": 1.5,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "target_size": [1166, 2074],
+      "pivot": [0.5, 0.5],
+      "z_order": 20,
+      "validate_alpha": true
+    }
+  ]
+}

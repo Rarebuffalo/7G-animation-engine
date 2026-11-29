@@ -76,14 +76,15 @@ class Shot(BaseShot):
             bg_p = hdir / "bg_sky_moon.png"
             mid_p = hdir / "mid_observatory_workshop.png"
             fg_p = hdir / "fg_silhouette_frame.png"
-            if bg_p.exists() and mid_p.exists():
+            if mid_p.exists():
                 self._hybrid_mode = True
-                self._sky_plate = ctx.cache.get_or_build(
-                    "s02_hybrid_sky", lambda: load_srgb_plate(bg_p, (sky_w, sky_h)), compact_f16=False
-                )
                 self._arch_plate = ctx.cache.get_or_build(
                     "s02_hybrid_mid", lambda: load_rgba_asset(mid_p, (arch_w, arch_h)), compact_f16=True
                 )
+                if bg_p.exists():
+                    self._sky_plate = ctx.cache.get_or_build(
+                        "s02_hybrid_sky", lambda: load_srgb_plate(bg_p, (sky_w, sky_h)), compact_f16=False
+                    )
                 if fg_p.exists():
                     self._fg_bokeh = ctx.cache.get_or_build(
                         "s02_hybrid_fg",
@@ -91,7 +92,7 @@ class Shot(BaseShot):
                         compact_f16=True,
                     )
 
-        if not self._hybrid_mode:
+        if self._sky_plate is None:
             horizon_y = float(params.get("horizon_y_norm", 0.58))
             moon_raw = params.get("moon_center", [0.65, 0.25])
             moon_center = (float(moon_raw[0]), float(moon_raw[1]))
@@ -101,6 +102,8 @@ class Shot(BaseShot):
                 extra_key={"h": horizon_y, "m": moon_center},
                 compact_f16=False,
             )
+
+        if self._arch_plate is None:
             arch_cx = float(params.get("arch_cx_norm", 0.56))
             arch_cy = float(params.get("arch_cy_norm", 0.31))
             arch_rx = float(params.get("arch_rx_norm", 0.27))
