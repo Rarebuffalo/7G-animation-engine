@@ -344,27 +344,32 @@ def render_shot(
     assert proc.stdin is not None and proc.stderr is not None
 
     try:
-        if workers == 1:
-            shot = instantiate_shot(film, shot_cfg)
-            shot.setup(ctx, shot_cfg.params)
-            for f in range(shot_cfg.frames):
-                linear_rgb = validate_frame_output(shot.frame(f, ctx), ctx)
-                rgb_bytes = linear_rgb_to_srgb_u8(linear_rgb).tobytes()
-                proc.stdin.write(rgb_bytes)
-        else:
-            # Ensure plate cache is warmed once before parallel workers fork/spawn
-            shot_warm = instantiate_shot(film, shot_cfg)
-            shot_warm.setup(ctx, shot_cfg.params)
-            del shot_warm
-
-            mp_ctx = mp.get_context("spawn")
-            with mp_ctx.Pool(
-                processes=workers,
-                initializer=_init_worker,
-                initargs=(film, shot_cfg, ctx),
-            ) as pool:
-                for rgb_bytes in pool.imap(_render_worker_frame, range(shot_cfg.frames), chunksize=1):
+        try:
+            if workers == 1:
+                shot = instantiate_shot(film, shot_cfg)
+                shot.setup(ctx, shot_cfg.params)
+                for f in range(shot_cfg.frames):
+                    linear_rgb = validate_frame_output(shot.frame(f, ctx), ctx)
+                    rgb_bytes = linear_rgb_to_srgb_u8(linear_rgb).tobytes()
                     proc.stdin.write(rgb_bytes)
+            else:
+                # Ensure plate cache is warmed once before parallel workers fork/spawn
+                shot_warm = instantiate_shot(film, shot_cfg)
+                shot_warm.setup(ctx, shot_cfg.params)
+                del shot_warm
+
+                mp_ctx = mp.get_context("spawn")
+                with mp_ctx.Pool(
+                    processes=workers,
+                    initializer=_init_worker,
+                    initargs=(film, shot_cfg, ctx),
+                ) as pool:
+                    for rgb_bytes in pool.imap(_render_worker_frame, range(shot_cfg.frames), chunksize=1):
+                        proc.stdin.write(rgb_bytes)
+        except BrokenPipeError as exc:
+            stderr_text = proc.stderr.read().decode("utf-8", errors="replace")
+            rc = proc.wait()
+            raise FFmpegError(ffmpeg_bin, rc, cmd, stderr_text or "broken stdin pipe") from exc
 
         proc.stdin.close()
         stderr_text = proc.stderr.read().decode("utf-8", errors="replace")

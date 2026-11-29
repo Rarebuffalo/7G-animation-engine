@@ -1,0 +1,43 @@
+{
+  "id": "000_core_smoke_test",
+  "title": "7G V0.1 Core Smoke Test",
+  "seed": 7001,
+  "fps": 24,
+  "base_resolution": [1080, 1920],
+  "shots": [
+    {
+      "id": "s01_gear_field",
+      "module": "shots.s01_gear_field",
+      "frames": 60,
+      "seed_offset": 10,
+      "params": {
+        "top_hex": "#0d1626",
+        "bottom_hex": "#1a2f4d",
+        "glow_hex": "#3d7ab8",
+        "grid_hex": "#6fa4dc",
+        "gear_fill": "#b57d2c",
+        "gear_rim": "#ffd27a",
+        "particle_hex": "#a8dcff",
+        "particle_count": 32,
+        "rpm": 18.0
+      }
+    },
+    {
+      "id": "s02_reverse_pulse",
+      "module": "shots.s02_reverse_pulse",
+      "frames": 60,
+      "seed_offset": 20,
+      "params": {
+        "top_hex": "#160d14",
+        "bottom_hex": "#33171d",
+        "glow_hex": "#d45c26",
+        "grid_hex": "#e8945e",
+        "gear_fill": "#8c3b2b",
+        "gear_rim": "#ffb45e",
+        "particle_hex": "#ffcf66",
+        "particle_count": 40,
+        "rpm": -24.0
+      }
+    }
+  ]
+}
