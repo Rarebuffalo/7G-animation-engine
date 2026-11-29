@@ -192,3 +192,131 @@ def test_held_pose_cache_hits_eviction_and_key_invalidation() -> None:
     assert renders == 4
 
 
+def test_capability_registry_and_lazy_import_isolation() -> None:
+    import json
+    import subprocess
+    import sys
+
+    import pytest
+    from core.capabilities import CAPABILITY_REGISTRY, validate_capabilities
+
+    assert {"procedural_2d", "perspective_plane_3d", "held_pose_cache", "hybrid_assets"} <= set(CAPABILITY_REGISTRY)
+    assert validate_capabilities(["procedural_2d", "procedural_2d"]) == ("procedural_2d",)
+    with pytest.raises(ValueError, match="Unknown capability"):
+        validate_capabilities(["bogus_cap"])
+
+    # Clean subprocess proof: rendering core smoke test does NOT import hybrid asset prep / ImageCms
+    code = """
+import sys
+from pathlib import Path
+from core.config import load_film_config
+from core.exporter import render_single_frame
+
+film = load_film_config(Path("films/000_core_smoke_test"))
+render_single_frame(film, "draft", 0, Path("."))
+for mod in ("renderers.python2d.assets", "renderers.python2d.asset_prep", "PIL.ImageCms"):
+    assert mod not in sys.modules, f"{mod} was imported eagerly!"
+print("ISOLATED_OK")
+"""
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert "ISOLATED_OK" in proc.stdout
+
+
+def test_hybrid_asset_prep_icc_alpha_chroma_arch_overscan_manifest(tmp_path: Path) -> None:
+    import json
+
+    import pytest
+    from PIL import Image, ImageCms
+    from renderers.python2d.asset_prep import (
+        AssetPrepSpec,
+        AssetValidationError,
+        prepare_asset_batch,
+        validate_alpha_matte,
+    )
+
+    raw_dir = tmp_path / "raw"
+    prep_dir = tmp_path / "prepared"
+    raw_dir.mkdir()
+
+    # 1. Chroma green-screen object with custom ICC profile attached
+    chroma_arr = np.zeros((64, 64, 3), dtype=np.uint8)
+    chroma_arr[:, :] = (25, 220, 35)  # Pure green key
+    chroma_arr[16:48, 20:44] = (210, 165, 70)  # Brass pendulum subject
+    srgb_prof = ImageCms.createProfile("sRGB")
+    icc_bytes = ImageCms.ImageCmsProfile(srgb_prof).tobytes()
+    Image.fromarray(chroma_arr, mode="RGB").save(raw_dir / "pendulum_chroma.png", icc_profile=icc_bytes)
+
+    # 2. Architectural stone wall raw plate for inverted arch cutout
+    wall_arr = np.full((80, 60, 3), (75, 68, 82), dtype=np.uint8)
+    Image.fromarray(wall_arr, mode="RGB").save(raw_dir / "arch_wall.png")
+
+    # 3. Solid opaque slab must fail strict alpha validation when kind=="cutout"
+    bad_arr = np.full((32, 32, 4), (120, 90, 60, 255), dtype=np.uint8)
+    with pytest.raises(AssetValidationError):
+        validate_alpha_matte(bad_arr, strict=True)
+
+    specs = [
+        AssetPrepSpec(
+            id="pendulum_keyed",
+            raw_relpath="pendulum_chroma.png",
+            kind="cutout",
+            matte_mode="hsv_chroma",
+            chroma_hue_range=(45, 75),
+            overscan_px=(4, 4, 4, 4),
+            target_size=(40, 40),
+            pivot=(0.5, 0.2),
+            z_order=20,
+        ),
+        AssetPrepSpec(
+            id="arch_cutout",
+            raw_relpath="arch_wall.png",
+            kind="cutout",
+            matte_mode="arch",
+            arch=(0.5, 0.35, 0.28, 0.18, 0.72),
+            invert_mask=True,
+            pivot=(0.5, 0.5),
+            z_order=10,
+        ),
+    ]
+    mf_path = tmp_path / "asset_manifest.json"
+    manifest = prepare_asset_batch("test_film", specs, raw_root=raw_dir, prepared_root=prep_dir, manifest_path=mf_path)
+    assert manifest["schema_version"] == "v0.2.2"
+    assert [a["id"] for a in manifest["assets"]] == ["arch_cutout", "pendulum_keyed"]
+
+    pend_entry = manifest["assets"][1]
+    assert pend_entry["icc_converted"] is True
+    assert pend_entry["alpha_valid"] is True
+    assert (pend_entry["width"], pend_entry["height"]) == (40, 40)
+    assert pend_entry["crop_box"][2] > 0 and pend_entry["crop_box"][3] > 0
+
+    with Image.open(prep_dir / "pendulum_keyed.png") as p_out:
+        p_rgba = np.array(p_out.convert("RGBA"))
+        assert int(p_rgba[2, 2, 3]) == 0  # Corner background cleanly transparent
+        assert int(p_rgba[20, 20, 3]) >= 245  # Center subject solid
+
+    with Image.open(prep_dir / "arch_cutout.png") as a_out:
+        a_rgba = np.array(a_out.convert("RGBA"))
+        assert int(a_rgba[40, 30, 3]) == 0  # Arch window center carved transparent
+        assert int(a_rgba[4, 4, 3]) >= 245  # Outer wall stays opaque
+
+    # Content-addressed SHA-256 skip check: re-running does not rewrite unchanged prepared files
+    mtime_before = (prep_dir / "pendulum_keyed.png").stat().st_mtime_ns
+    manifest2 = prepare_asset_batch("test_film", specs, raw_root=raw_dir, prepared_root=prep_dir, manifest_path=mf_path)
+    mtime_after = (prep_dir / "pendulum_keyed.png").stat().st_mtime_ns
+    assert mtime_before == mtime_after
+    assert manifest2 == json.loads(mf_path.read_text(encoding="utf-8"))
+
+
+def test_publishing_presets_defined_and_valid() -> None:
+    from core.exporter import PUBLISHING_PRESETS
+
+    assert set(PUBLISHING_PRESETS) == {"master", "youtube", "share"}
+    assert PUBLISHING_PRESETS["youtube"].crf == "18"
+    assert PUBLISHING_PRESETS["youtube"].maxrate == "10000k"
+    assert PUBLISHING_PRESETS["youtube"].bufsize == "20000k"
+    assert PUBLISHING_PRESETS["share"].crf == "23"
+    assert PUBLISHING_PRESETS["share"].maxrate == "4500k"
+    assert PUBLISHING_PRESETS["master"].maxrate is None
+
+
+

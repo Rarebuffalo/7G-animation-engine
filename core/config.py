@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from core.capabilities import validate_capabilities
+
 CANONICAL_FPS = 24
 
 
@@ -57,6 +59,7 @@ class ShotConfig:
     seed_offset: int = 0
     params: dict[str, Any] = field(default_factory=dict)
     assets: tuple[str, ...] = ()
+    capabilities: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,7 @@ class FilmConfig:
     shots: tuple[ShotConfig, ...]
     film_dir: Path
     manifest_path: Path
+    capabilities: tuple[str, ...] = ()
     raw: dict[str, Any] = field(default_factory=dict)
 
     def resolve_profile(self, quality: str) -> QualityProfile:
@@ -136,6 +140,14 @@ def validate_film_dict(data: Any, film_dir: Path, manifest_path: Path) -> FilmCo
     if not isinstance(raw_shots, list) or len(raw_shots) == 0:
         raise FilmConfigError("shots must be a non-empty list")
 
+    film_caps_raw = data.get("capabilities", [])
+    if not isinstance(film_caps_raw, list):
+        raise FilmConfigError("film.capabilities must be a list of strings")
+    try:
+        film_caps = validate_capabilities(film_caps_raw, context="film")
+    except ValueError as exc:
+        raise FilmConfigError(str(exc)) from exc
+
     shots: list[ShotConfig] = []
     seen_ids: set[str] = set()
     for idx, item in enumerate(raw_shots):
@@ -158,6 +170,14 @@ def validate_film_dict(data: Any, film_dir: Path, manifest_path: Path) -> FilmCo
         if not isinstance(assets_raw, list) or not all(isinstance(a, str) and a.strip() for a in assets_raw):
             raise FilmConfigError(f"shots[{idx}].assets must be a list of non-empty path strings")
 
+        shot_caps_raw = item.get("capabilities", [])
+        if not isinstance(shot_caps_raw, list):
+            raise FilmConfigError(f"shots[{idx}].capabilities must be a list of strings")
+        try:
+            shot_caps = validate_capabilities(shot_caps_raw, context=f"shots[{idx}]")
+        except ValueError as exc:
+            raise FilmConfigError(str(exc)) from exc
+
         shots.append(
             ShotConfig(
                 id=sid,
@@ -166,6 +186,7 @@ def validate_film_dict(data: Any, film_dir: Path, manifest_path: Path) -> FilmCo
                 seed_offset=seed_offset,
                 params=params,
                 assets=tuple(a.strip() for a in assets_raw),
+                capabilities=shot_caps,
             )
         )
 
@@ -178,6 +199,7 @@ def validate_film_dict(data: Any, film_dir: Path, manifest_path: Path) -> FilmCo
         shots=tuple(shots),
         film_dir=film_dir.resolve(),
         manifest_path=manifest_path.resolve(),
+        capabilities=film_caps,
         raw=data,
     )
 

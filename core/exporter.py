@@ -580,20 +580,55 @@ def assemble_film(
     return final_mp4, results, probe_video(final_mp4)
 
 
+@dataclass(frozen=True)
+class PublishingPreset:
+    """Separated delivery/publishing H.264 encode preset derived from assembled master."""
+
+    name: str
+    crf: str
+    preset: str
+    maxrate: str | None = None
+    bufsize: str | None = None
+    suffix: str = "delivery"
+
+
+PUBLISHING_PRESETS: dict[str, PublishingPreset] = {
+    "master": PublishingPreset(name="master", crf="16", preset="slow", maxrate=None, bufsize=None, suffix="master"),
+    "youtube": PublishingPreset(
+        name="youtube", crf="18", preset="slower", maxrate="10000k", bufsize="20000k", suffix="youtube"
+    ),
+    "share": PublishingPreset(
+        name="share", crf="23", preset="slower", maxrate="4500k", bufsize="9000k", suffix="share"
+    ),
+}
+
+
 def export_delivery_mp4(
     master_mp4: Path,
     output_path: Path | None = None,
     *,
-    crf: str = "23",
-    preset: str = "slower",
-    maxrate: str = "4500k",
-    bufsize: str = "9000k",
+    preset_name: str | None = None,
+    crf: str | None = None,
+    preset: str | None = None,
+    maxrate: str | None = None,
+    bufsize: str | None = None,
     ffmpeg_bin: str = "ffmpeg",
 ) -> tuple[Path, VideoProbe]:
-    """Transcode a smaller Shorts-ready H.264 delivery MP4 from a verified master MP4."""
+    """Transcode a smaller Shorts-ready or high-detail publishing MP4 from a verified master MP4."""
+    resolved = PUBLISHING_PRESETS.get(preset_name) if preset_name is not None else PUBLISHING_PRESETS["share"]
+    if preset_name is not None and resolved is None:
+        raise ValueError(f"Unknown publishing preset {preset_name!r}; expected one of {sorted(PUBLISHING_PRESETS)}")
+    assert resolved is not None
+
+    eff_crf = str(crf if crf is not None else resolved.crf)
+    eff_preset = str(preset if preset is not None else resolved.preset)
+    eff_maxrate = maxrate if maxrate is not None else resolved.maxrate
+    eff_bufsize = bufsize if bufsize is not None else resolved.bufsize
+    suffix = resolved.suffix if preset_name is not None else "delivery"
+
     master_probe = probe_video(master_mp4)
     delivery_mp4 = output_path or master_mp4.with_name(
-        master_mp4.stem.removesuffix("_production") + "_delivery.mp4"
+        f"{master_mp4.stem.removesuffix('_production')}_{suffix}.mp4"
     )
     delivery_mp4.parent.mkdir(parents=True, exist_ok=True)
 
@@ -613,13 +648,13 @@ def export_delivery_mp4(
         "-c:v",
         "libx264",
         "-preset",
-        preset,
+        eff_preset,
         "-crf",
-        str(crf),
-        "-maxrate",
-        maxrate,
-        "-bufsize",
-        bufsize,
+        eff_crf,
+    ]
+    if eff_maxrate is not None and eff_bufsize is not None:
+        cmd.extend(["-maxrate", eff_maxrate, "-bufsize", eff_bufsize])
+    cmd.extend([
         "-pix_fmt",
         "yuv420p",
         "-x264-params",
@@ -635,7 +670,7 @@ def export_delivery_mp4(
         "-movflags",
         "+faststart",
         str(tmp_mp4),
-    ]
+    ])
     try:
         _run_checked(cmd, ffmpeg_bin)
         probe = probe_video(tmp_mp4)

@@ -1,6 +1,5 @@
 """Python 2D rendering backend (PyCairo + OpenCV + NumPy) for V0.1 & V0.2."""
 
-from renderers.python2d.assets import load_rgba_asset, load_srgb_plate, resize_premult_rgba
 from renderers.python2d.backend import BACKEND_VERSION, CairoLayer, configure_native_threads
 from renderers.python2d.camera import Camera3D, NEAR_PLANE, voronoi_blocks
 from renderers.python2d.ink import LocalizedCel, boil_points, catmull_rom_spline
@@ -91,3 +90,13 @@ __all__ = [
     "smoothstep",
     "voronoi_blocks",
 ]
+
+_LAZY_ASSET_ATTRS = frozenset({"load_rgba_asset", "load_srgb_plate", "resize_premult_rgba"})
+
+
+def __getattr__(name: str):
+    if name in _LAZY_ASSET_ATTRS:
+        from renderers.python2d import assets as _assets
+
+        return getattr(_assets, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

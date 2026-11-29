@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "7G Hybrid Asset Manifest",
+  "type": "object",
+  "required": ["schema_version", "film_id", "prepared_root", "assets"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "v0.2.2" },
+    "film_id": { "type": "string", "minLength": 1 },
+    "prepared_root": { "type": "string", "minLength": 1 },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "raw_path",
+          "prepared_path",
+          "raw_sha256",
+          "prep_sha256",
+          "width",
+          "height",
+          "crop_box",
+          "pivot",
+          "z_order",
+          "overscan_px",
+          "icc_converted",
+          "matte_mode",
+          "alpha_valid"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["plate", "cutout"] },
+          "raw_path": { "type": "string", "minLength": 1 },
+          "prepared_path": { "type": "string", "minLength": 1 },
+          "raw_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "prep_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "crop_box": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "pivot": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "z_order": { "type": "integer" },
+          "overscan_px": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "icc_converted": { "type": "boolean" },
+          "matte_mode": { "type": "string" },
+          "alpha_valid": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
