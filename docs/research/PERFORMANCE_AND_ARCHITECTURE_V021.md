@@ -61,9 +61,9 @@ The current independent shot architecture scales cleanly without a monolithic un
 - **Keep `core/` slim & renderer-blind:** Retain deterministic `RenderContext`, SHA-256 `PlateCache`/`ShotCache`, and FFmpeg BT.709 export.
 - **Lazy Capability Registration:** Keep optional importers (`assets.py`, future `manga`, `3d`, `vfx`) dynamically imported by shots that declare them in `film.json` (`capabilities: ["cel", "hybrid_assets"]`), ensuring idle workflows cost `0 MiB` RAM.
 - **Asset Manifest + Raw/Prepared Split:** Use `asset_manifest.json` (schema defined in `films/002_forgotten_observatory/docs/asset_manifest.schema.json`) so prepared crops/mattes are validated once, cached deterministically, and hashed by `ShotConfig.assets`.
-- **Multi-Film Package Isolation Review:** Tested bidirectional switching (`000` → `002` → `001` → `002` → `000`) cleanly after fixing namespace-package eviction in `core/exporter.py:instantiate_shot`.
-  - *Shortcoming of current approach:* Relying on generic top-level `"shots"` package names requires `sys.modules` cache surgery when switching films in-process.
-  - *Recommended clean future improvement (V0.3):* Load film modules under unique namespace keys `films.<film_id>.shots.<shot>` (or `importlib.util.spec_from_file_location(f"_7g_film_{film.id}_{shot_cfg.module}", ...)`), avoiding `sys.path` mutation and module collisions completely with ~10 lines of code.
+- **Multi-Film Package Isolation Review:** Tested bidirectional switching (`000` → `002` → `001` → `002` → `000`) cleanly after fixing both stale `"shots"` module eviction AND stale injected `sys.path` film-root cleanup in `core/exporter.py:instantiate_shot` (noting that Python's `importlib` allows a regular `shots/__init__.py` package anywhere on `sys.path` to shadow a namespace `shots/` directory even if earlier in `sys.path`).
+  - *Shortcoming of current approach:* Generic top-level `"shots"` package names require managing `sys.modules` + `sys.path` roots when switching films in-process.
+  - *Recommended clean future improvement (V0.3):* Load film modules under unique namespace keys `films.<film_id>.shots.<shot>` (or `importlib.util.spec_from_file_location`), avoiding `sys.path` mutation and module collisions permanently.
 
 ---
 

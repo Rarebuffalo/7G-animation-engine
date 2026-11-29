@@ -160,13 +160,23 @@ def _probe_frame_count(video_path: Path) -> int:
     return probe_video(video_path).nb_decoded_frames
 
 
+_INJECTED_FILM_DIRS: set[str] = set()
+
+
 def instantiate_shot(film: FilmConfig, shot_cfg: ShotConfig) -> Shot:
     """Import and instantiate the Shot class for a given ShotConfig."""
     film_dir = film.film_dir.resolve()
     film_dir_str = str(film_dir)
+    # Remove any other previously injected film roots so regular `shots/__init__.py` packages
+    # from another film cannot shadow a namespace `shots/` directory earlier in `sys.path`.
+    for stale_dir in list(_INJECTED_FILM_DIRS):
+        if stale_dir != film_dir_str:
+            while stale_dir in sys.path:
+                sys.path.remove(stale_dir)
     if film_dir_str in sys.path:
         sys.path.remove(film_dir_str)
     sys.path.insert(0, film_dir_str)
+    _INJECTED_FILM_DIRS.add(film_dir_str)
 
     # Evict stale top-level shot package entries bound to a different film directory in-process
     pkg_name = shot_cfg.module.split(".")[0]
