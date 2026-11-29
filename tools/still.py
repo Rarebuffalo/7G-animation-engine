@@ -8,7 +8,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.exporter import render_single_frame
 from core.qa import save_contact_sheet, save_crop_png, save_still_png

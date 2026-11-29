@@ -9,6 +9,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.cache import clear_film_cache, inspect_film_cache
 from tools.common import resolve_film
