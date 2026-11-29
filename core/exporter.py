@@ -168,12 +168,16 @@ def instantiate_shot(film: FilmConfig, shot_cfg: ShotConfig) -> Shot:
         sys.path.remove(film_dir_str)
     sys.path.insert(0, film_dir_str)
 
-    # Evict stale `shots` package entries bound to a different film directory in-process
-    existing_shots = sys.modules.get("shots")
-    existing_file = getattr(existing_shots, "__file__", None)
-    if existing_shots is not None and existing_file is not None:
-        if not Path(existing_file).resolve().is_relative_to(film_dir):
-            for mod_key in [k for k in list(sys.modules) if k == "shots" or k.startswith("shots.")]:
+    # Evict stale top-level shot package entries bound to a different film directory in-process
+    pkg_name = shot_cfg.module.split(".")[0]
+    existing_pkg = sys.modules.get(pkg_name)
+    if existing_pkg is not None:
+        pkg_paths = [Path(str(p)).resolve() for p in getattr(existing_pkg, "__path__", ())]
+        existing_file = getattr(existing_pkg, "__file__", None)
+        if existing_file is not None:
+            pkg_paths.append(Path(existing_file).resolve())
+        if not pkg_paths or any(not p.is_relative_to(film_dir) for p in pkg_paths):
+            for mod_key in [k for k in list(sys.modules) if k == pkg_name or k.startswith(f"{pkg_name}.")]:
                 sys.modules.pop(mod_key, None)
 
     importlib.invalidate_caches()
