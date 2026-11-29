@@ -57,6 +57,8 @@ class Camera3D:
         # World -> camera basis: +x right, +y down on screen, +z forward
         self.R = np.stack([right, -up_cam, fwd], axis=0)
         self.K = np.array([[self.f, 0.0, self.cx], [0.0, self.f, self.cy], [0.0, 0.0, 1.0]], dtype=np.float64)
+        self._dx = ((np.arange(self.w, dtype=f32) - f32(self.cx)) / f32(self.f))[None, :]
+        self._dy = ((np.arange(self.h, dtype=f32) - f32(self.cy)) / f32(self.f))[:, None]
 
     @classmethod
     def from_fov(
@@ -120,19 +122,24 @@ class Camera3D:
 
     def screen_rays(self) -> np.ndarray:
         """Return world-space ray directions per pixel (z_cam = 1.0 along camera forward)."""
-        y, x = np.mgrid[0 : self.h, 0 : self.w].astype(f32)
-        d = np.stack([(x - self.cx) / self.f, (y - self.cy) / self.f, np.ones_like(x)], axis=-1)
-        return (d @ self.R.astype(f32)).astype(f32)
+        r0 = self.R[0].astype(f32)
+        r1 = self.R[1].astype(f32)
+        r2 = self.R[2].astype(f32)
+        rays = self._dx[..., None] * r0 + self._dy[..., None] * r1 + r2
+        return rays.astype(f32, copy=False)
 
     def plane_depth(self, p0: Sequence[float], normal: Sequence[float], rays: np.ndarray | None = None) -> np.ndarray:
         """Per-pixel ray distance along camera forward to hit plane (p0, normal); 0 behind camera."""
-        d = self.screen_rays() if rays is None else rays
         n = np.asarray(normal, dtype=np.float64)
-        den = d @ n.astype(f32)
+        if rays is None:
+            n_cam = (self.R @ n).astype(f32)
+            den = self._dx * n_cam[0] + self._dy * n_cam[1] + n_cam[2]
+        else:
+            den = rays @ n.astype(f32)
         num = float((np.asarray(p0, dtype=np.float64) - self.eye) @ n)
         with np.errstate(divide="ignore", invalid="ignore"):
-            t = num / den
-        return np.where(np.isfinite(t) & (t > NEAR_PLANE), t, 0.0).astype(f32)
+            t = f32(num) / den
+        return np.where(np.isfinite(t) & (t > NEAR_PLANE), t, f32(0.0)).astype(f32)
 
     def plane_homography(
         self,
@@ -152,6 +159,52 @@ class Camera3D:
         basis = np.stack([self.R @ v1, self.R @ v2, self.R @ (origin - self.eye)], axis=1)
         return self.K @ basis @ scale_mat
 
+    def _plane_screen_bounds(
+        self,
+        p0: Sequence[float],
+        e1: Sequence[float],
+        e2: Sequence[float],
+        tex_w: int,
+        tex_h: int,
+        meters_w: float,
+        meters_h: float,
+        pad_texels: float,
+    ) -> tuple[int, int, int, int] | None:
+        """Compute near-plane-clipped screen ROI covering a finite textured plane + filter support."""
+        v1 = np.asarray(e1, dtype=np.float64)
+        v2 = np.asarray(e2, dtype=np.float64)
+        du = (meters_w / max(1, tex_w)) * pad_texels
+        dv = (meters_h / max(1, tex_h)) * pad_texels
+        origin = np.asarray(p0, dtype=np.float64) - v1 * du - v2 * dv
+        s1 = v1 * (meters_w + 2.0 * du)
+        s2 = v2 * (meters_h + 2.0 * dv)
+
+        cam_pts = self.world_to_cam(np.stack([origin, origin + s1, origin + s1 + s2, origin + s2], axis=0))
+        poly: list[np.ndarray] = []
+        for idx in range(4):
+            a = cam_pts[idx]
+            b = cam_pts[(idx + 1) & 3]
+            za = float(a[2])
+            zb = float(b[2])
+            if za >= NEAR_PLANE:
+                poly.append(a)
+            if (za >= NEAR_PLANE) != (zb >= NEAR_PLANE):
+                poly.append(a + (b - a) * ((NEAR_PLANE - za) / (zb - za)))
+
+        if len(poly) < 3:
+            return None
+
+        pts = np.asarray(poly, dtype=np.float64)
+        xs = pts[:, 0] / pts[:, 2] * self.f + self.cx
+        ys = pts[:, 1] / pts[:, 2] * self.f + self.cy
+        x0 = max(0, int(math.floor(float(xs.min()))))
+        x1 = min(self.w, int(math.ceil(float(xs.max()))) + 1)
+        y0 = max(0, int(math.floor(float(ys.min()))))
+        y1 = min(self.h, int(math.ceil(float(ys.max()))) + 1)
+        if x1 <= x0 or y1 <= y0:
+            return None
+        return x0, y0, x1, y1
+
     def warp_plane(
         self,
         texture: np.ndarray,
@@ -166,28 +219,56 @@ class Camera3D:
     ) -> np.ndarray:
         """Perspective-project a linear-RGB or premultiplied linear-RGBA texture into screen space."""
         th, tw = texture.shape[:2]
+        out = np.zeros((self.h, self.w, 4), dtype=f32)
+        pad_texels = 4.5 if interp in (cv2.INTER_CUBIC, cv2.INTER_LANCZOS4) else 1.5
+        bounds = self._plane_screen_bounds(p0, e1, e2, tw, th, meters_w, meters_h, pad_texels)
+        if bounds is None:
+            return out
+        x0, y0, x1, y1 = bounds
+        roi_w, roi_h = x1 - x0, y1 - y0
+
         if texture.shape[2] == 3:
-            tex = np.dstack([texture.astype(f32), np.ones((th, tw), dtype=f32)])
+            tex = np.dstack([np.asarray(texture, dtype=f32), np.ones((th, tw), dtype=f32)])
         else:
-            tex = texture.astype(f32)
+            tex = np.asarray(texture, dtype=f32)
 
         Hm = self.plane_homography(p0, e1, e2, tw, th, meters_w, meters_h)
-        normal = np.cross(np.asarray(e1, dtype=np.float64), np.asarray(e2, dtype=np.float64))
-        t_hit = self.plane_depth(p0, normal)
+        if x0 != 0 or y0 != 0:
+            Hm_roi = Hm.copy()
+            Hm_roi[0] -= float(x0) * Hm_roi[2]
+            Hm_roi[1] -= float(y0) * Hm_roi[2]
+        else:
+            Hm_roi = Hm
 
-        warped = cv2.warpPerspective(tex, Hm, (self.w, self.h), flags=interp, borderMode=cv2.BORDER_CONSTANT)
-        mask = (t_hit > NEAR_PLANE)[..., None].astype(f32)
-        warped = warped * mask
+        warped = cv2.warpPerspective(tex, Hm_roi, (roi_w, roi_h), flags=interp, borderMode=cv2.BORDER_CONSTANT)
+
+        normal = np.cross(np.asarray(e1, dtype=np.float64), np.asarray(e2, dtype=np.float64))
+        n_cam = (self.R @ normal).astype(f32)
+        num = f32((np.asarray(p0, dtype=np.float64) - self.eye) @ normal)
+        dx = self._dx[:, x0:x1]
+        dy = self._dy[y0:y1, :]
+        den = dx * n_cam[0] + dy * n_cam[1] + n_cam[2]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = num / den
+        valid = np.isfinite(t) & (t > NEAR_PLANE)
+        warped *= valid[..., None]
 
         if fog is not None:
             fog_rgb, fog_start, fog_density = fog
-            rays = self.screen_rays()
-            dist = t_hit * np.linalg.norm(rays, axis=-1)
-            k = 1.0 - np.exp(-np.maximum(0.0, dist - fog_start) * fog_density)
+            t_valid = np.where(valid, t, f32(0.0))
+            dist = t_valid * np.sqrt(dx * dx + dy * dy + f32(1.0))
+            np.subtract(dist, f32(fog_start), out=dist)
+            np.maximum(dist, f32(0.0), out=dist)
+            dist *= f32(-fog_density)
+            np.exp(dist, out=dist)
+            # k = 1 - exp(-...), reuse dist to hold (1 - k) = exp(-...)
+            one_minus_k = dist[..., None]
             fog_col = np.asarray(fog_rgb, dtype=f32)[None, None, :]
-            warped[..., :3] = warped[..., :3] * (1.0 - k[..., None]) + fog_col * (k[..., None] * warped[..., 3:4])
+            warped[..., :3] *= one_minus_k
+            warped[..., :3] += fog_col * ((f32(1.0) - one_minus_k) * warped[..., 3:4])
 
-        return warped.astype(f32)
+        out[y0:y1, x0:x1] = warped
+        return out
 
 
 def voronoi_blocks(

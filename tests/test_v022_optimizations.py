@@ -120,3 +120,38 @@ def test_film_finishing_immutability_determinism_and_shoulder() -> None:
     assert np.array_equal(out1, out2)
     assert not np.array_equal(out1, out3)  # Deterministic per-frame grain preserved
     assert float(out1.max()) <= 1.0 and float(out1.min()) >= 0.0
+
+
+def test_camera3d_warp_plane_horizon_near_clip_and_parity() -> None:
+    import cv2
+    from renderers.python2d.camera import NEAR_PLANE, Camera3D
+
+    cam = Camera3D.from_fov([0.0, -3.2, 1.35], [0.0, 4.0, 0.3], 42.0, 180, 320)
+    rng = np.random.default_rng(11)
+    tex = rng.random((64, 64, 4), dtype=np.float32)
+
+    # 1. Behind camera returns exact zeros
+    behind = cam.warp_plane(tex, [-1.0, -6.0, 0.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0], 2.0, 2.0)
+    assert np.all(behind == 0.0)
+
+    # 2. Tilted plane crossing near-plane and horizon matches brute-force full-screen reference
+    p0, e1, e2, mw, mh = [-4.0, -3.5, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 8.0, 14.0
+    fog = ([0.1, 0.15, 0.25], 1.5, 0.15)
+    got = cam.warp_plane(tex, p0, e1, e2, mw, mh, fog=fog)
+
+    # Exact brute-force reference using full-frame screen_rays & warpPerspective
+    y_g, x_g = np.mgrid[0 : cam.h, 0 : cam.w].astype(np.float32)
+    d_cam = np.stack([(x_g - cam.cx) / cam.f, (y_g - cam.cy) / cam.f, np.ones_like(x_g)], axis=-1)
+    rays = (d_cam @ cam.R.astype(np.float32)).astype(np.float32)
+    normal = np.cross(np.asarray(e1, dtype=np.float64), np.asarray(e2, dtype=np.float64))
+    t_ref = cam.plane_depth(p0, normal, rays=rays)
+    Hm = cam.plane_homography(p0, e1, e2, tex.shape[1], tex.shape[0], mw, mh)
+    ref = cv2.warpPerspective(tex, Hm, (cam.w, cam.h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    ref *= (t_ref > NEAR_PLANE)[..., None]
+    dist = t_ref * np.linalg.norm(rays, axis=-1)
+    k = 1.0 - np.exp(-np.maximum(0.0, dist - fog[1]) * fog[2])
+    fog_col = np.asarray(fog[0], dtype=np.float32)[None, None, :]
+    ref[..., :3] = ref[..., :3] * (1.0 - k[..., None]) + fog_col * (k[..., None] * ref[..., 3:4])
+
+    assert float(np.max(np.abs(got - ref))) < 2e-5
+
