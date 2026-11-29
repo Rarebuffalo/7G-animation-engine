@@ -1,0 +1,1278 @@
+{
+  "workloads": [
+    {
+      "film_id": "001_midnight_astrolabe",
+      "shot_id": "s01_observatory_astrolabe",
+      "local_frame": 60,
+      "resolution": [
+        1080,
+        1920
+      ],
+      "cold": {
+        "setup_sec": 2.5801,
+        "frame_sec": 1.4601,
+        "total_sec": 4.0402,
+        "plate_hits": 0,
+        "plate_misses": 5,
+        "peak_pss_mb": 654.59,
+        "peak_rss_mb": 662.49,
+        "stages": {
+          "cache.plate_get_or_build": {
+            "calls": 5,
+            "total_ms": 2578.41,
+            "mean_ms": 515.68
+          },
+          "camera.warp_plane": {
+            "calls": 1,
+            "total_ms": 251.56,
+            "mean_ms": 251.56
+          },
+          "compositor.over_premult": {
+            "calls": 6,
+            "total_ms": 251.78,
+            "mean_ms": 41.96
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 234,
+            "total_ms": 63.92,
+            "mean_ms": 0.27
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 176,
+            "total_ms": 79.04,
+            "mean_ms": 0.45
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 4,
+            "total_ms": 324.54,
+            "mean_ms": 81.13
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 330.74,
+            "mean_ms": 330.74
+          },
+          "paint.fbm_multiscale": {
+            "calls": 13,
+            "total_ms": 216.47,
+            "mean_ms": 16.65
+          },
+          "paint.gouache_brush_pass": {
+            "calls": 3,
+            "total_ms": 417.69,
+            "mean_ms": 139.23
+          },
+          "paint.paint_aged_brass": {
+            "calls": 1,
+            "total_ms": 26.6,
+            "mean_ms": 26.6
+          },
+          "paint.paint_aged_timber": {
+            "calls": 1,
+            "total_ms": 119.53,
+            "mean_ms": 119.53
+          },
+          "paint.paint_night_clouds": {
+            "calls": 1,
+            "total_ms": 597.68,
+            "mean_ms": 597.68
+          },
+          "paint.paint_weathered_stone": {
+            "calls": 1,
+            "total_ms": 804.81,
+            "mean_ms": 804.81
+          }
+        }
+      },
+      "warm": {
+        "repeats": 3,
+        "setup_mean_sec": 0.06,
+        "frame_mean_sec": 1.4719,
+        "frame_min_sec": 1.449,
+        "frame_max_sec": 1.5055,
+        "total_mean_sec": 1.5319,
+        "peak_pss_mb": 821.22,
+        "peak_rss_mb": 829.98,
+        "last_run_stages": {
+          "cache.plate_get_or_build": {
+            "calls": 5,
+            "total_ms": 59.95,
+            "mean_ms": 11.99
+          },
+          "camera.warp_plane": {
+            "calls": 1,
+            "total_ms": 240.08,
+            "mean_ms": 240.08
+          },
+          "compositor.over_premult": {
+            "calls": 5,
+            "total_ms": 168.36,
+            "mean_ms": 33.67
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 187,
+            "total_ms": 55.75,
+            "mean_ms": 0.3
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 133,
+            "total_ms": 64.5,
+            "mean_ms": 0.48
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 2,
+            "total_ms": 70.59,
+            "mean_ms": 35.3
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 339.06,
+            "mean_ms": 339.06
+          }
+        },
+        "cprofile_top_tottime": [
+          {
+            "name": "lighting.py:227:apply_film_finishing",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 257.86,
+            "cumtime_ms": 333.86
+          },
+          {
+            "name": "compositor.py:12:over_premult",
+            "kind": "python",
+            "ncalls": 5,
+            "tottime_ms": 161.45,
+            "cumtime_ms": 177.64
+          },
+          {
+            "name": "lighting.py:113:project_contact_shadow",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 157.26,
+            "cumtime_ms": 192.37
+          },
+          {
+            "name": "lighting.py:132:add_volumetric_shaft",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 114.8,
+            "cumtime_ms": 170.44
+          },
+          {
+            "name": "<method 'astype' of 'numpy.ndarray' objects>",
+            "kind": "native_C",
+            "ncalls": 518,
+            "tottime_ms": 103.51,
+            "cumtime_ms": 103.51
+          },
+          {
+            "name": "camera.py:155:warp_plane",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 83.42,
+            "cumtime_ms": 231.2
+          },
+          {
+            "name": "_methods.py:96:_clip",
+            "kind": "python",
+            "ncalls": 209,
+            "tottime_ms": 65.12,
+            "cumtime_ms": 65.12
+          },
+          {
+            "name": "<GaussianBlur>",
+            "kind": "native_C",
+            "ncalls": 7,
+            "tottime_ms": 63.85,
+            "cumtime_ms": 63.85
+          },
+          {
+            "name": "color.py:20:linear_to_srgb",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 62.71,
+            "cumtime_ms": 68.11
+          },
+          {
+            "name": "lighting.py:30:apply_directional_and_ambient",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 59.71,
+            "cumtime_ms": 80.56
+          },
+          {
+            "name": "lighting.py:77:add_lantern_illumination",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 53.02,
+            "cumtime_ms": 77.1
+          },
+          {
+            "name": "_index_tricks_impl.py:146:__getitem__",
+            "kind": "python",
+            "ncalls": 5,
+            "tottime_ms": 50.81,
+            "cumtime_ms": 65.28
+          },
+          {
+            "name": "color.py:10:srgb_to_linear",
+            "kind": "python",
+            "ncalls": 13,
+            "tottime_ms": 38.83,
+            "cumtime_ms": 42.6
+          },
+          {
+            "name": "<method 'reduce' of 'numpy.ufunc' objects>",
+            "kind": "native_C",
+            "ncalls": 2,
+            "tottime_ms": 35.32,
+            "cumtime_ms": 35.32
+          },
+          {
+            "name": "<method 'fill' of 'cairo.Context' objects>",
+            "kind": "native_C",
+            "ncalls": 187,
+            "tottime_ms": 28.99,
+            "cumtime_ms": 28.99
+          },
+          {
+            "name": "ink.py:119:path",
+            "kind": "python",
+            "ncalls": 197,
+            "tottime_ms": 27.62,
+            "cumtime_ms": 32.63
+          },
+          {
+            "name": "camera.py:121:screen_rays",
+            "kind": "python",
+            "ncalls": 2,
+            "tottime_ms": 27.09,
+            "cumtime_ms": 86.53
+          },
+          {
+            "name": "_shape_base_impl.py:655:dstack",
+            "kind": "python",
+            "ncalls": 2,
+            "tottime_ms": 21.35,
+            "cumtime_ms": 21.37
+          }
+        ]
+      }
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s01_exterior_observatory",
+      "local_frame": 36,
+      "resolution": [
+        1080,
+        1920
+      ],
+      "cold": {
+        "setup_sec": 2.9912,
+        "frame_sec": 0.5768,
+        "total_sec": 3.568,
+        "plate_hits": 0,
+        "plate_misses": 4,
+        "peak_pss_mb": 807.87,
+        "peak_rss_mb": 816.62,
+        "stages": {
+          "cache.plate_get_or_build": {
+            "calls": 4,
+            "total_ms": 2991.19,
+            "mean_ms": 747.8
+          },
+          "compositor.over_premult": {
+            "calls": 5,
+            "total_ms": 262.17,
+            "mean_ms": 52.43
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 48,
+            "total_ms": 12.92,
+            "mean_ms": 0.27
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 14,
+            "total_ms": 6.78,
+            "mean_ms": 0.48
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 6,
+            "total_ms": 640.08,
+            "mean_ms": 106.68
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 335.29,
+            "mean_ms": 335.29
+          },
+          "paint.fbm_multiscale": {
+            "calls": 9,
+            "total_ms": 139.64,
+            "mean_ms": 15.52
+          },
+          "paint.gouache_brush_pass": {
+            "calls": 2,
+            "total_ms": 277.98,
+            "mean_ms": 138.99
+          },
+          "paint.paint_night_clouds": {
+            "calls": 1,
+            "total_ms": 451.64,
+            "mean_ms": 451.64
+          },
+          "paint.paint_weathered_stone": {
+            "calls": 1,
+            "total_ms": 617.19,
+            "mean_ms": 617.19
+          }
+        }
+      },
+      "warm": {
+        "repeats": 3,
+        "setup_mean_sec": 0.0818,
+        "frame_mean_sec": 0.5219,
+        "frame_min_sec": 0.5163,
+        "frame_max_sec": 0.5306,
+        "total_mean_sec": 0.6037,
+        "peak_pss_mb": 826.71,
+        "peak_rss_mb": 835.46,
+        "last_run_stages": {
+          "cache.plate_get_or_build": {
+            "calls": 4,
+            "total_ms": 81.84,
+            "mean_ms": 20.46
+          },
+          "compositor.over_premult": {
+            "calls": 3,
+            "total_ms": 115.52,
+            "mean_ms": 38.51
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 2,
+            "total_ms": 0.22,
+            "mean_ms": 0.11
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 1,
+            "total_ms": 0.57,
+            "mean_ms": 0.57
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 1,
+            "total_ms": 0.63,
+            "mean_ms": 0.63
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 305.29,
+            "mean_ms": 305.29
+          }
+        },
+        "cprofile_top_tottime": [
+          {
+            "name": "lighting.py:227:apply_film_finishing",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 301.44,
+            "cumtime_ms": 378.26
+          },
+          {
+            "name": "compositor.py:12:over_premult",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 89.55,
+            "cumtime_ms": 98.71
+          },
+          {
+            "name": "color.py:20:linear_to_srgb",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 60.56,
+            "cumtime_ms": 65.49
+          },
+          {
+            "name": "_methods.py:96:_clip",
+            "kind": "python",
+            "ncalls": 24,
+            "tottime_ms": 31.89,
+            "cumtime_ms": 31.89
+          },
+          {
+            "name": "<GaussianBlur>",
+            "kind": "native_C",
+            "ncalls": 2,
+            "tottime_ms": 25.56,
+            "cumtime_ms": 25.56
+          },
+          {
+            "name": "<method 'astype' of 'numpy.ndarray' objects>",
+            "kind": "native_C",
+            "ncalls": 23,
+            "tottime_ms": 25.25,
+            "cumtime_ms": 25.25
+          },
+          {
+            "name": "<resize>",
+            "kind": "native_C",
+            "ncalls": 8,
+            "tottime_ms": 18.06,
+            "cumtime_ms": 18.06
+          },
+          {
+            "name": "lighting.py:14:_lum",
+            "kind": "python",
+            "ncalls": 2,
+            "tottime_ms": 9.32,
+            "cumtime_ms": 9.32
+          },
+          {
+            "name": "compositor.py:49:linear_rgb_to_srgb_u8",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 6.31,
+            "cumtime_ms": 76.89
+          },
+          {
+            "name": "<method 'copy' of 'numpy.ndarray' objects>",
+            "kind": "native_C",
+            "ncalls": 2,
+            "tottime_ms": 4.08,
+            "cumtime_ms": 4.08
+          },
+          {
+            "name": "<warpAffine>",
+            "kind": "native_C",
+            "ncalls": 1,
+            "tottime_ms": 3.64,
+            "cumtime_ms": 3.64
+          },
+          {
+            "name": "lighting.py:77:add_lantern_illumination",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 2.67,
+            "cumtime_ms": 7.44
+          },
+          {
+            "name": "color.py:10:srgb_to_linear",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 0.26,
+            "cumtime_ms": 0.29
+          },
+          {
+            "name": "ink.py:211:composite_onto",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 0.21,
+            "cumtime_ms": 4.59
+          },
+          {
+            "name": "_index_tricks_impl.py:146:__getitem__",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 0.16,
+            "cumtime_ms": 0.25
+          },
+          {
+            "name": "s01_exterior_observatory.py:247:frame",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 0.16,
+            "cumtime_ms": 504.0
+          },
+          {
+            "name": "function_base.py:27:linspace",
+            "kind": "python",
+            "ncalls": 5,
+            "tottime_ms": 0.15,
+            "cumtime_ms": 0.21
+          },
+          {
+            "name": "fromnumeric.py:2245:clip",
+            "kind": "python",
+            "ncalls": 24,
+            "tottime_ms": 0.12,
+            "cumtime_ms": 32.22
+          }
+        ]
+      }
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s02_interior_reveal",
+      "local_frame": 36,
+      "resolution": [
+        1080,
+        1920
+      ],
+      "cold": {
+        "setup_sec": 2.1416,
+        "frame_sec": 1.6856,
+        "total_sec": 3.8272,
+        "plate_hits": 0,
+        "plate_misses": 5,
+        "peak_pss_mb": 692.22,
+        "peak_rss_mb": 700.98,
+        "stages": {
+          "cache.plate_get_or_build": {
+            "calls": 5,
+            "total_ms": 2139.78,
+            "mean_ms": 427.96
+          },
+          "camera.warp_plane": {
+            "calls": 1,
+            "total_ms": 248.54,
+            "mean_ms": 248.54
+          },
+          "compositor.over_premult": {
+            "calls": 7,
+            "total_ms": 278.22,
+            "mean_ms": 39.75
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 347,
+            "total_ms": 68.55,
+            "mean_ms": 0.2
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 221,
+            "total_ms": 90.39,
+            "mean_ms": 0.41
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 5,
+            "total_ms": 391.86,
+            "mean_ms": 78.37
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 319.62,
+            "mean_ms": 319.62
+          },
+          "paint.fbm_multiscale": {
+            "calls": 13,
+            "total_ms": 142.66,
+            "mean_ms": 10.97
+          },
+          "paint.gouache_brush_pass": {
+            "calls": 3,
+            "total_ms": 302.99,
+            "mean_ms": 101.0
+          },
+          "paint.paint_aged_brass": {
+            "calls": 1,
+            "total_ms": 31.56,
+            "mean_ms": 31.56
+          },
+          "paint.paint_aged_timber": {
+            "calls": 1,
+            "total_ms": 91.61,
+            "mean_ms": 91.61
+          },
+          "paint.paint_night_clouds": {
+            "calls": 1,
+            "total_ms": 442.37,
+            "mean_ms": 442.37
+          },
+          "paint.paint_weathered_stone": {
+            "calls": 1,
+            "total_ms": 560.51,
+            "mean_ms": 560.51
+          }
+        }
+      },
+      "warm": {
+        "repeats": 3,
+        "setup_mean_sec": 0.0608,
+        "frame_mean_sec": 1.7409,
+        "frame_min_sec": 1.6617,
+        "frame_max_sec": 1.8772,
+        "total_mean_sec": 1.8018,
+        "peak_pss_mb": 850.53,
+        "peak_rss_mb": 859.29,
+        "last_run_stages": {
+          "cache.plate_get_or_build": {
+            "calls": 5,
+            "total_ms": 62.76,
+            "mean_ms": 12.55
+          },
+          "camera.warp_plane": {
+            "calls": 1,
+            "total_ms": 237.28,
+            "mean_ms": 237.28
+          },
+          "compositor.over_premult": {
+            "calls": 6,
+            "total_ms": 201.09,
+            "mean_ms": 33.52
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 229,
+            "total_ms": 57.55,
+            "mean_ms": 0.25
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 157,
+            "total_ms": 70.91,
+            "mean_ms": 0.45
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 3,
+            "total_ms": 163.46,
+            "mean_ms": 54.49
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 302.32,
+            "mean_ms": 302.32
+          }
+        },
+        "cprofile_top_tottime": [
+          {
+            "name": "lighting.py:227:apply_film_finishing",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 268.28,
+            "cumtime_ms": 340.92
+          },
+          {
+            "name": "compositor.py:12:over_premult",
+            "kind": "python",
+            "ncalls": 6,
+            "tottime_ms": 179.68,
+            "cumtime_ms": 198.64
+          },
+          {
+            "name": "lighting.py:113:project_contact_shadow",
+            "kind": "python",
+            "ncalls": 4,
+            "tottime_ms": 158.89,
+            "cumtime_ms": 197.59
+          },
+          {
+            "name": "<method 'astype' of 'numpy.ndarray' objects>",
+            "kind": "native_C",
+            "ncalls": 609,
+            "tottime_ms": 97.16,
+            "cumtime_ms": 97.16
+          },
+          {
+            "name": "color.py:10:srgb_to_linear",
+            "kind": "python",
+            "ncalls": 16,
+            "tottime_ms": 92.87,
+            "cumtime_ms": 101.47
+          },
+          {
+            "name": "camera.py:155:warp_plane",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 86.2,
+            "cumtime_ms": 233.02
+          },
+          {
+            "name": "_methods.py:96:_clip",
+            "kind": "python",
+            "ncalls": 240,
+            "tottime_ms": 64.31,
+            "cumtime_ms": 64.31
+          },
+          {
+            "name": "color.py:20:linear_to_srgb",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 62.94,
+            "cumtime_ms": 67.92
+          },
+          {
+            "name": "lighting.py:30:apply_directional_and_ambient",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 57.65,
+            "cumtime_ms": 83.0
+          },
+          {
+            "name": "lighting.py:77:add_lantern_illumination",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 54.2,
+            "cumtime_ms": 73.27
+          },
+          {
+            "name": "lighting.py:132:add_volumetric_shaft",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 52.05,
+            "cumtime_ms": 94.43
+          },
+          {
+            "name": "_index_tricks_impl.py:146:__getitem__",
+            "kind": "python",
+            "ncalls": 5,
+            "tottime_ms": 48.96,
+            "cumtime_ms": 67.67
+          },
+          {
+            "name": "<GaussianBlur>",
+            "kind": "native_C",
+            "ncalls": 9,
+            "tottime_ms": 45.95,
+            "cumtime_ms": 45.95
+          },
+          {
+            "name": "<method 'reduce' of 'numpy.ufunc' objects>",
+            "kind": "native_C",
+            "ncalls": 2,
+            "tottime_ms": 36.18,
+            "cumtime_ms": 36.18
+          },
+          {
+            "name": "color.py:44:srgb_rgba_u8_to_linear_premult_rgba",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 36.11,
+            "cumtime_ms": 155.31
+          },
+          {
+            "name": "ink.py:119:path",
+            "kind": "python",
+            "ncalls": 240,
+            "tottime_ms": 31.96,
+            "cumtime_ms": 37.77
+          },
+          {
+            "name": "<method 'fill' of 'cairo.Context' objects>",
+            "kind": "native_C",
+            "ncalls": 229,
+            "tottime_ms": 30.1,
+            "cumtime_ms": 30.1
+          },
+          {
+            "name": "camera.py:121:screen_rays",
+            "kind": "python",
+            "ncalls": 2,
+            "tottime_ms": 26.08,
+            "cumtime_ms": 86.09
+          }
+        ]
+      }
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s03_mechanical_awakening",
+      "local_frame": 48,
+      "resolution": [
+        1080,
+        1920
+      ],
+      "cold": {
+        "setup_sec": 0.8203,
+        "frame_sec": 1.3228,
+        "total_sec": 2.1431,
+        "plate_hits": 0,
+        "plate_misses": 2,
+        "peak_pss_mb": 673.38,
+        "peak_rss_mb": 682.13,
+        "stages": {
+          "cache.plate_get_or_build": {
+            "calls": 2,
+            "total_ms": 819.13,
+            "mean_ms": 409.57
+          },
+          "compositor.over_premult": {
+            "calls": 3,
+            "total_ms": 102.92,
+            "mean_ms": 34.31
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 144,
+            "total_ms": 85.52,
+            "mean_ms": 0.59
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 102,
+            "total_ms": 77.58,
+            "mean_ms": 0.76
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 3,
+            "total_ms": 337.64,
+            "mean_ms": 112.55
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 306.07,
+            "mean_ms": 306.07
+          },
+          "paint.fbm_multiscale": {
+            "calls": 7,
+            "total_ms": 70.76,
+            "mean_ms": 10.11
+          },
+          "paint.gouache_brush_pass": {
+            "calls": 1,
+            "total_ms": 118.83,
+            "mean_ms": 118.83
+          },
+          "paint.paint_aged_brass": {
+            "calls": 1,
+            "total_ms": 74.15,
+            "mean_ms": 74.15
+          },
+          "paint.paint_weathered_stone": {
+            "calls": 1,
+            "total_ms": 494.21,
+            "mean_ms": 494.21
+          }
+        }
+      },
+      "warm": {
+        "repeats": 3,
+        "setup_mean_sec": 0.0105,
+        "frame_mean_sec": 1.2818,
+        "frame_min_sec": 1.2755,
+        "frame_max_sec": 1.2854,
+        "total_mean_sec": 1.2924,
+        "peak_pss_mb": 776.23,
+        "peak_rss_mb": 784.98,
+        "last_run_stages": {
+          "cache.plate_get_or_build": {
+            "calls": 2,
+            "total_ms": 9.41,
+            "mean_ms": 4.7
+          },
+          "compositor.over_premult": {
+            "calls": 3,
+            "total_ms": 97.79,
+            "mean_ms": 32.6
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 144,
+            "total_ms": 82.32,
+            "mean_ms": 0.57
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 102,
+            "total_ms": 73.74,
+            "mean_ms": 0.72
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 3,
+            "total_ms": 317.67,
+            "mean_ms": 105.89
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 309.76,
+            "mean_ms": 309.76
+          }
+        },
+        "cprofile_top_tottime": [
+          {
+            "name": "lighting.py:227:apply_film_finishing",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 219.53,
+            "cumtime_ms": 289.45
+          },
+          {
+            "name": "color.py:10:srgb_to_linear",
+            "kind": "python",
+            "ncalls": 9,
+            "tottime_ms": 197.74,
+            "cumtime_ms": 214.72
+          },
+          {
+            "name": "compositor.py:12:over_premult",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 88.41,
+            "cumtime_ms": 98.57
+          },
+          {
+            "name": "s03_mechanical_awakening.py:78:frame",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 72.68,
+            "cumtime_ms": 1248.69
+          },
+          {
+            "name": "color.py:44:srgb_rgba_u8_to_linear_premult_rgba",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 69.73,
+            "cumtime_ms": 315.68
+          },
+          {
+            "name": "lighting.py:54:add_surface_rim_highlight",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 65.28,
+            "cumtime_ms": 77.19
+          },
+          {
+            "name": "<filter2D>",
+            "kind": "native_C",
+            "ncalls": 1,
+            "tottime_ms": 65.16,
+            "cumtime_ms": 65.16
+          },
+          {
+            "name": "_methods.py:96:_clip",
+            "kind": "python",
+            "ncalls": 145,
+            "tottime_ms": 64.68,
+            "cumtime_ms": 64.68
+          },
+          {
+            "name": "color.py:20:linear_to_srgb",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 62.27,
+            "cumtime_ms": 67.42
+          },
+          {
+            "name": "<method 'astype' of 'numpy.ndarray' objects>",
+            "kind": "native_C",
+            "ncalls": 413,
+            "tottime_ms": 55.74,
+            "cumtime_ms": 55.74
+          },
+          {
+            "name": "<method 'fill' of 'cairo.Context' objects>",
+            "kind": "native_C",
+            "ncalls": 144,
+            "tottime_ms": 54.37,
+            "cumtime_ms": 54.37
+          },
+          {
+            "name": "ink.py:119:path",
+            "kind": "python",
+            "ncalls": 151,
+            "tottime_ms": 45.72,
+            "cumtime_ms": 53.75
+          },
+          {
+            "name": "lighting.py:113:project_contact_shadow",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 44.1,
+            "cumtime_ms": 54.84
+          },
+          {
+            "name": "lighting.py:77:add_lantern_illumination",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 43.08,
+            "cumtime_ms": 59.35
+          },
+          {
+            "name": "<GaussianBlur>",
+            "kind": "native_C",
+            "ncalls": 5,
+            "tottime_ms": 37.7,
+            "cumtime_ms": 37.7
+          },
+          {
+            "name": "<resize>",
+            "kind": "native_C",
+            "ncalls": 8,
+            "tottime_ms": 15.61,
+            "cumtime_ms": 15.61
+          },
+          {
+            "name": "color.py:64:cairo_argb32_to_linear_premult_rgba",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 12.56,
+            "cumtime_ms": 328.24
+          },
+          {
+            "name": "lighting.py:14:_lum",
+            "kind": "python",
+            "ncalls": 2,
+            "tottime_ms": 11.8,
+            "cumtime_ms": 11.8
+          }
+        ]
+      }
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s04_the_discovery",
+      "local_frame": 82,
+      "resolution": [
+        1080,
+        1920
+      ],
+      "cold": {
+        "setup_sec": 1.8318,
+        "frame_sec": 1.3912,
+        "total_sec": 3.223,
+        "plate_hits": 0,
+        "plate_misses": 4,
+        "peak_pss_mb": 710.76,
+        "peak_rss_mb": 719.52,
+        "stages": {
+          "cache.plate_get_or_build": {
+            "calls": 4,
+            "total_ms": 1830.18,
+            "mean_ms": 457.55
+          },
+          "camera.warp_plane": {
+            "calls": 1,
+            "total_ms": 237.07,
+            "mean_ms": 237.07
+          },
+          "compositor.over_premult": {
+            "calls": 4,
+            "total_ms": 171.74,
+            "mean_ms": 42.93
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 310,
+            "total_ms": 75.85,
+            "mean_ms": 0.24
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 200,
+            "total_ms": 93.47,
+            "mean_ms": 0.47
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 2,
+            "total_ms": 235.58,
+            "mean_ms": 117.79
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 311.26,
+            "mean_ms": 311.26
+          },
+          "paint.fbm_multiscale": {
+            "calls": 13,
+            "total_ms": 149.81,
+            "mean_ms": 11.52
+          },
+          "paint.gouache_brush_pass": {
+            "calls": 3,
+            "total_ms": 301.7,
+            "mean_ms": 100.57
+          },
+          "paint.paint_aged_brass": {
+            "calls": 1,
+            "total_ms": 46.8,
+            "mean_ms": 46.8
+          },
+          "paint.paint_aged_timber": {
+            "calls": 1,
+            "total_ms": 101.58,
+            "mean_ms": 101.58
+          },
+          "paint.paint_night_clouds": {
+            "calls": 1,
+            "total_ms": 394.45,
+            "mean_ms": 394.45
+          },
+          "paint.paint_weathered_stone": {
+            "calls": 1,
+            "total_ms": 593.31,
+            "mean_ms": 593.31
+          }
+        }
+      },
+      "warm": {
+        "repeats": 3,
+        "setup_mean_sec": 0.0395,
+        "frame_mean_sec": 1.4117,
+        "frame_min_sec": 1.4024,
+        "frame_max_sec": 1.43,
+        "total_mean_sec": 1.4512,
+        "peak_pss_mb": 802.05,
+        "peak_rss_mb": 810.8,
+        "last_run_stages": {
+          "cache.plate_get_or_build": {
+            "calls": 4,
+            "total_ms": 37.36,
+            "mean_ms": 9.34
+          },
+          "camera.warp_plane": {
+            "calls": 1,
+            "total_ms": 231.98,
+            "mean_ms": 231.98
+          },
+          "compositor.over_premult": {
+            "calls": 3,
+            "total_ms": 98.65,
+            "mean_ms": 32.88
+          },
+          "ink.LocalizedCel.fill": {
+            "calls": 211,
+            "total_ms": 68.63,
+            "mean_ms": 0.33
+          },
+          "ink.LocalizedCel.stroke_tapered": {
+            "calls": 149,
+            "total_ms": 81.79,
+            "mean_ms": 0.55
+          },
+          "ink.LocalizedCel.to_roi_linear_premult": {
+            "calls": 1,
+            "total_ms": 113.6,
+            "mean_ms": 113.6
+          },
+          "optical.apply_film_finishing": {
+            "calls": 1,
+            "total_ms": 310.58,
+            "mean_ms": 310.58
+          }
+        },
+        "cprofile_top_tottime": [
+          {
+            "name": "lighting.py:227:apply_film_finishing",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 228.72,
+            "cumtime_ms": 302.14
+          },
+          {
+            "name": "s04_the_discovery.py:137:frame",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 87.04,
+            "cumtime_ms": 1290.12
+          },
+          {
+            "name": "compositor.py:12:over_premult",
+            "kind": "python",
+            "ncalls": 3,
+            "tottime_ms": 84.49,
+            "cumtime_ms": 94.22
+          },
+          {
+            "name": "camera.py:155:warp_plane",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 81.12,
+            "cumtime_ms": 223.23
+          },
+          {
+            "name": "<method 'astype' of 'numpy.ndarray' objects>",
+            "kind": "native_C",
+            "ncalls": 546,
+            "tottime_ms": 72.16,
+            "cumtime_ms": 72.16
+          },
+          {
+            "name": "color.py:20:linear_to_srgb",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 64.06,
+            "cumtime_ms": 69.02
+          },
+          {
+            "name": "lighting.py:77:add_lantern_illumination",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 62.87,
+            "cumtime_ms": 84.83
+          },
+          {
+            "name": "color.py:10:srgb_to_linear",
+            "kind": "python",
+            "ncalls": 10,
+            "tottime_ms": 62.56,
+            "cumtime_ms": 67.88
+          },
+          {
+            "name": "lighting.py:30:apply_directional_and_ambient",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 60.69,
+            "cumtime_ms": 81.84
+          },
+          {
+            "name": "_methods.py:96:_clip",
+            "kind": "python",
+            "ncalls": 224,
+            "tottime_ms": 54.48,
+            "cumtime_ms": 54.48
+          },
+          {
+            "name": "lighting.py:54:add_surface_rim_highlight",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 52.32,
+            "cumtime_ms": 64.07
+          },
+          {
+            "name": "_index_tricks_impl.py:146:__getitem__",
+            "kind": "python",
+            "ncalls": 5,
+            "tottime_ms": 50.11,
+            "cumtime_ms": 64.3
+          },
+          {
+            "name": "<GaussianBlur>",
+            "kind": "native_C",
+            "ncalls": 6,
+            "tottime_ms": 45.25,
+            "cumtime_ms": 45.25
+          },
+          {
+            "name": "lighting.py:113:project_contact_shadow",
+            "kind": "python",
+            "ncalls": 1,
+            "tottime_ms": 39.36,
+            "cumtime_ms": 51.0
+          },
+          {
+            "name": "<method 'reduce' of 'numpy.ufunc' objects>",
+            "kind": "native_C",
+            "ncalls": 2,
+            "tottime_ms": 35.7,
+            "cumtime_ms": 35.7
+          },
+          {
+            "name": "ink.py:119:path",
+            "kind": "python",
+            "ncalls": 224,
+            "tottime_ms": 35.25,
+            "cumtime_ms": 41.57
+          },
+          {
+            "name": "<method 'fill' of 'cairo.Context' objects>",
+            "kind": "native_C",
+            "ncalls": 211,
+            "tottime_ms": 34.08,
+            "cumtime_ms": 34.08
+          },
+          {
+            "name": "camera.py:121:screen_rays",
+            "kind": "python",
+            "ncalls": 2,
+            "tottime_ms": 25.56,
+            "cumtime_ms": 82.79
+          }
+        ]
+      }
+    }
+  ],
+  "ffmpeg_production_encode_24f": {
+    "frames": 24,
+    "resolution": [
+      1080,
+      1920
+    ],
+    "preset": "slow",
+    "crf": "16",
+    "total_sec": 1.6214,
+    "ms_per_frame": 67.56,
+    "peak_pss_mb": 973.76,
+    "peak_rss_mb": 1006.7,
+    "mkv_bytes": 789118
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "7G Reusable Film Asset Manifest (Proposed V0.2.2)",
+  "type": "object",
+  "required": ["schema_version", "film_id", "shot_id", "assets"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "film_id": { "type": "string" },
+    "shot_id": { "type": "string" },
+    "reference_resolution": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 2 },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "raw_path", "prepared_path", "target_size", "color_space", "alpha_mode"],
+        "properties": {
+          "id": { "type": "string" },
+          "role": { "type": "string", "enum": ["bg_plate", "mid_environment", "prop_cutout", "fg_silhouette", "matte_mask"] },
+          "raw_path": { "type": "string" },
+          "raw_sha256": { "type": "string" },
+          "prepared_path": { "type": "string" },
+          "prepared_sha256": { "type": "string" },
+          "target_size": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 2 },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "overscan": { "type": "number", "minimum": 1.0, "default": 1.0 },
+          "color_space": { "type": "string", "enum": ["srgb", "linear_f32"] },
+          "alpha_mode": { "type": "string", "enum": ["opaque", "straight", "premultiplied", "mask_luma"] },
+          "crop_norm": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "pivot_norm": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "z_depth_order": { "type": "integer" },
+          "anchors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,32 +1,31 @@
-# Hybrid Artwork Specification — `s02_interior_reveal` Comparison
+# Hybrid Asset Specification & Local Prep Workflow — `s02_interior_reveal`
 
-## 1. Objective
-Prepare a clean A/B comparison between:
-- **Pure Procedural (`s02_interior_reveal`):** 100% Python/PyCairo/NumPy/OpenCV synthesized shot.
-- **Hybrid (`s02_interior_reveal_hybrid`):** Studio-owner-supplied Gemini-generated static painted layers composited and animated inside the exact 7G linear-light 3D camera, parallax, mechanical astrolabe, oil lantern flicker, lighting, and BT.709 export pipeline.
+## 1. Philosophy: Immutable Raw Sources → Prepared Deterministic Derivatives
+- **Raw artwork untouched:** Place original Gemini downloads verbatim under `films/002_forgotten_observatory/assets/hybrid_s02/raw/` (`master_raw.png`, `bg_sky_moon.png`, `mid_workshop_empty_center.png`, `fg_silhouette_frame.png`, optional `props_bench_mask.png`). Never overwrite originals.
+- **Prepared derivatives isolated:** Local prep scripts (using strictly **Pillow + NumPy + OpenCV**) output normalized, overscanned, color-checked, defringed linear-ready PNGs into `assets/hybrid_s02/prepared/` alongside `asset_manifest.json` containing SHA-256 checksums for `ShotConfig.assets` invalidation.
 
-Zero external AI API calls or automated credit usage exist in code; assets are read strictly from local disk and SHA-256 hashed via `ShotConfig.assets` in `film.json`.
+## 2. Target Layer Dimensions, Overscan & Alpha Rules
+| Logical Layer | Prepared Size (`1080p` ref) | Overscan Factor | Color / Format | Alpha Requirement | Perspective & Alignment Anchor |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `bg_sky_moon` | `1210 × 2150` | `1.12×` | 8/16-bit sRGB PNG (RGB) | Opaque (`255`) | Moon centered `(0.65, 0.25)` aligned with arch opening |
+| `mid_workshop` | `1166 × 2074` | `1.08×` | 8/16-bit sRGB PNG (RGBA) | Straight alpha (`0` strictly inside pointed gothic arch window opening!) | Bench horizon plane around `y ≈ 0.58`; center-right planks clear between `x=[0.42, 0.84]` |
+| `fg_silhouette` | `1080 × 1920` | `1.00×` (scrolls subtly across margin) | sRGB PNG (RGBA) | Straight alpha (`0` across ≥80% interior); unblurred crisp edges for engine `apply_disc_bokeh` | Left mullion `x ∈ [0, 0.09]`, bottom-right sill `x ∈ [0.80, 1.0], y ∈ [0.88, 1.0]` |
 
-## 2. Directory Layout
-Place generated files in:
-`films/002_forgotten_observatory/assets/hybrid_s02/`
-- `bg_sky_moon.png` — Static painted distant sky + moon + cloud deck
-- `mid_observatory_workshop.png` — Static painted stone arch, rear bookshelves, and oak workbench with **transparent gothic arch cutout (`alpha = 0`)** and clean central bench clear zone (`(560, 1020)` to `(840, 1260)`) where the procedural astrolabe plinth sits
-- `props_bench_left.png` — Optional transparent cutout of stacked leather books, rolled star parchment, hourglass, and brass calipers positioned on the left bench (`alpha = 0` outside props)
-- `fg_silhouette_frame.png` — Transparent foreground framing mullion & draped chain/scroll corner (`alpha = 0` in center viewport)
+## 3. Evaluation of Existing `renderers/python2d/assets.py`
+Currently implemented:
+- `load_srgb_plate()`, `load_rgba_asset()`, `resize_premult_rgba()`: handle sRGB uint8/uint16 → linear `float32` conversion, straight vs premultiplied sRGB decoding, and `INTER_AREA` / `INTER_LINEAR` premultiplied resizing.
 
-## 3. Technical Image Requirements
-| Asset | Resolution (px) | Color Space & Format | Alpha | Horizon & Perspective |
-| :--- | :--- | :--- | :--- | :--- |
-| `bg_sky_moon.png` | `1210 × 2150` (oversized ~1.12× for parallax push-in) | 8-bit or 16-bit **sRGB PNG**, no embedded weird ICC profile | Opaque RGB | Horizon at `y ≈ 58%` from top (`~1247 px`); pale moon centered near `(x=64%, y=27%)` (`~774, 580 px`). |
-| `mid_observatory_workshop.png` | `1166 × 2074` (oversized ~1.08× for parallax) | **sRGB RGBA PNG**, clean straight alpha | `alpha = 0` strictly inside gothic arch opening (`x ≈ 27%–83%`, `y ≈ 11%–64%`) so sky plate shows through! | Slight elevated 3/4 view looking slightly down (`~10°`) toward a stone wall & flat horizontal wooden workbench spanning bottom `35%` of frame. Clear wooden table top space on center-right (`x ≈ 42%–82%`, `y ≈ 58%–68%`) for procedural brass astrolabe & shadow. |
-| `props_bench_left.png` *(optional split)* | `1080 × 1920` | **sRGB RGBA PNG**, straight alpha | `alpha = 0` everywhere except lower-left bench clutter | Seated flush on the same bench plane (`y ≈ 55%–82%`, `x ≈ 8%–45%`), leaving space around `(x=20%, y=58%)` for animated procedural oil lantern or painted unlit lantern base. |
-| `fg_silhouette_frame.png` | `1080 × 1920` | **sRGB RGBA PNG**, straight alpha | `alpha = 0` across ≥80% center frame | Extreme close foreground vertical stone pillar edge on far-left (`0%–10%` width) + corner ceiling timber beam top-right (`82%–100%`). Engine applies procedural `apply_disc_bokeh` at render time—keep edge crisp before defocus! |
+Minimum missing local prep capabilities required before hybrid production (all achievable cleanly with Pillow + NumPy + OpenCV without heavy AI segmentation or core rewrite):
+1. **Image Validation & Geometry Checks:** Verify valid non-corrupt decode, aspect ratio tolerance against `9:16` (`|w/h - 0.5625| <= 0.03`), minimum source resolution (`>= 720×1280` for sharp `1080p` presentation), and explicit ICC / 8-vs-16-bit sRGB handling (`ImageCms` optional profile convert to sRGB via Pillow!).
+2. **Real Alpha-Channel Verification:** Reject "fake transparent" PNGs (where every pixel has `alpha == 255` or low-variance alpha) and reject baked JPEG/checkerboard pattern artifacts before compositing.
+3. **Local Matte & Edge Preparation (`numpy` + `cv2`):**
+   - Chroma/flat-key alpha extraction (`#00ff88` green screen in arch opening, or `#ffffff`/`#ff00ff` key in `fg_silhouette_frame`) via HSV/color-distance keying + morphological edge erosion (`1–2 px`) + edge-color decontamination (replacing greenish matte fringe colors on boundary pixels using nearest valid opaque neighbor dilation before premultiplying!).
+   - Premultiplied-alpha mip/overscan resizing (`cv2.INTER_AREA` downsample).
+4. **Asset Alignment & Metadata (`pivot_norm`, `horizon_y_norm`, `crop_box`):** Store crop offset, arch bounding box, lantern anchor `(lx, ly)`, and astrolabe plinth contact `y` in `asset_manifest.json`, avoiding magic pixel constants inside Python shot modules.
+5. **Cached Prepared Derivatives & Hashing:** Write SHA-256 of both `raw` source file and prep parameters into `asset_manifest.json` and feed prepared paths into `ShotConfig.assets` so `PlateCache` and `ShotCache` auto-invalidate cleanly whenever Gemini artwork or prep knobs change.
 
-## 4. Lighting & Color Consistency Rules
-- **Key Cool Light:** Upper-right pale indigo-silver moonlight (`#9eb8eb`, coming through the stone arch opening down-left onto the bench & stone jambs).
-- **Warm Practical Light:** Soft warm amber glow (`#ffa947`) originating on the left side of the workbench (`x ≈ 20%, y ≈ 58%`), warming book spines, stone left jamb, and parchment edges. Do **not** bake blown-out neon bloom or lens flares onto the static PNGs; the 7G engine adds dynamic flicker glow, cast shadows, floating dust motes, halation, and subtle 35mm grain identically across both shots.
-- **Keep Center Hero Mechanism Absent:** Do **not** paint the large brass astrolabe itself in `mid_observatory_workshop.png` — leave clear tabletop planks so the procedural 2× supersampled brass astrolabe (rotating gears, etched dials, animated shadow) sits convincingly in front of the archway!
-
-## 5. How the Loader Integrates (`renderers/python2d/assets.py`)
-`load_srgb_plate()` and `load_rgba_asset()` decode sRGB uint8/uint16 PNGs cleanly into canonical linear `float32` RGB and premultiplied linear `float32` RGBA matching `PlateCache` (`(H, W, 3)` / `(H, W, 4)`), preserving V0.1 color management and SHA-256 asset fingerprinting.
+## 4. Simple Local Manual / Semi-Auto Mask Workflow
+If automated chroma keying leaves minor hand-painted brush fringes around the stone arch stones:
+1. Open `raw/mid_workshop_empty_center.png` in GIMP / Krita (free local tools).
+2. Add an Alpha channel → Fuzzy/Color Select the chroma region inside the arch → Grow selection by `1 px` → Feather `1 px` → Clear (`Delete`), verify clean checkerboard inside the arch, and export as 8-bit/16-bit sRGB PNG (`prepared/mid_workshop.png`).
+3. Inspect edge quality cleanly at `1:1` zoom against a bright magenta & deep indigo test fill before running `002_forgotten_observatory`.

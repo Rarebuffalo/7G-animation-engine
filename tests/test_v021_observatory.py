@@ -111,3 +111,18 @@ def test_delivery_mp4_export_preserves_bt709_and_frames(tmp_path: Path) -> None:
     assert deliv_path.exists()
     assert probe.nb_decoded_frames == 12
     assert probe.color_space == "bt709" and probe.color_transfer == "bt709" and probe.color_primaries == "bt709"
+
+
+def test_bidirectional_multi_film_switching() -> None:
+    """Verify in-process sequential film switching works in all directions across 000 <-> 002 <-> 001."""
+    sequence = [
+        ("000_core_smoke_test", 0),
+        ("002_forgotten_observatory", 0),
+        ("001_midnight_astrolabe", 0),
+        ("002_forgotten_observatory", 144),
+        ("000_core_smoke_test", 12),
+    ]
+    for fid, gf in sequence:
+        film = resolve_film(fid)
+        fr, _, _, _ = render_single_frame(film, "draft", gf, REPO_ROOT, use_cache=True)
+        assert fr.shape == (640, 360, 3) and np.all(np.isfinite(fr))

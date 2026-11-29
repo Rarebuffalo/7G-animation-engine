@@ -1,0 +1,54 @@
+[
+  {
+    "profile": "master_crf16",
+    "crf": "16",
+    "maxrate": "unconstrained",
+    "bytes": 32203752,
+    "size_mb": 30.71,
+    "avg_kbps": 51526.0,
+    "encode_sec": null,
+    "decoded_frames": 120,
+    "color": "bt709/bt709/bt709 tv",
+    "ssim_vs_master": 1.0,
+    "psnr_db_vs_master": null
+  },
+  {
+    "profile": "crf18_yt8m",
+    "crf": "18",
+    "maxrate": "10000k",
+    "bytes": 6803553,
+    "size_mb": 6.49,
+    "avg_kbps": 10885.7,
+    "encode_sec": 33.117,
+    "decoded_frames": 120,
+    "color": "bt709/bt709/bt709 tv",
+    "ssim_vs_master": 0.94195,
+    "psnr_db_vs_master": 32.28
+  },
+  {
+    "profile": "crf20_hq",
+    "crf": "20",
+    "maxrate": "8000k",
+    "bytes": 4329907,
+    "size_mb": 4.13,
+    "avg_kbps": 6927.9,
+    "encode_sec": 29.236,
+    "decoded_frames": 120,
+    "color": "bt709/bt709/bt709 tv",
+    "ssim_vs_master": 0.94308,
+    "psnr_db_vs_master": 32.29
+  },
+  {
+    "profile": "crf23_4m5",
+    "crf": "23",
+    "maxrate": "4500k",
+    "bytes": 1519180,
+    "size_mb": 1.45,
+    "avg_kbps": 2430.7,
+    "encode_sec": 18.551,
+    "decoded_frames": 120,
+    "color": "bt709/bt709/bt709 tv",
+    "ssim_vs_master": 0.94348,
+    "psnr_db_vs_master": 32.25
+  }
+]
