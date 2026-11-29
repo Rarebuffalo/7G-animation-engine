@@ -210,26 +210,35 @@ class Shot(BaseShot):
             )
 
             # Upper escapement ratchet pinion (12T) + curved rocking anchor pawl
+            a_12t = coupled_angle(eff_t, rpm, ratio=28.0 / 12.0, phase_rad=0.10)
             draw_cel_gear(
                 gear_cel, cx_top, cy_top, outer_r=r_top, inner_r=r_top * 0.30, teeth=12,
-                angle_rad=coupled_angle(eff_t, rpm, ratio=28.0 / 12.0, phase_rad=0.10),
+                angle_rad=a_12t,
                 lit_hex=st.materials.metal_rim, shadow_hex=st.materials.metal_shadow, rim_hex="#fff4cc",
                 ink_hex=st.ink.ink_hex, ink_width=ink_w * 0.88, spokes=4, light_angle_rad=light_angle,
                 draw_index=draw_idx, boil_amp=boil,
             )
 
-            # Escapement anchor pawl rocking against 12T teeth (on twos)
-            pawl_piv_x, pawl_piv_y = cx_top - r_top * 1.15, cy_top - r_top * 0.65
-            tick_rock = 0.14 * math.sin(eff_t * 14.0) * awaken
-            pawl_end_x = cx_top - r_top * (0.52 + 0.12 * tick_rock)
-            pawl_end_y = cy_top - r_top * (0.72 - 0.18 * tick_rock)
+            # Escapement anchor pawl anchored on pivot boss, rocking deeply into 12T tooth pockets (on twos)
+            pawl_piv_x, pawl_piv_y = cx_top - r_top * 1.24, cy_top - r_top * 0.62
+            theta_contact = math.atan2(-0.78, -0.36)
+            tooth_u = ((theta_contact - a_12t) / (math.tau / 12.0)) % 1.0
+            # Ride out smoothly over tooth tips (u in 0.22..0.64), drop deep inside root_r=0.85*r_top pockets
+            tooth_lift = max(0.0, math.sin(max(0.0, min(1.0, (tooth_u - 0.16) / 0.54)) * math.pi)) if 0.16 <= tooth_u <= 0.70 else 0.0
+            contact_r = r_top * (0.81 + 0.13 * tooth_lift * awaken)
+            pawl_end_x = cx_top + contact_r * math.cos(theta_contact)
+            pawl_end_y = cy_top + contact_r * math.sin(theta_contact)
             draw_curved_bracket_cel(
                 gear_cel,
-                [(pawl_piv_x - 45 * s, pawl_piv_y - 45 * s), (pawl_piv_x, pawl_piv_y), (pawl_end_x, pawl_end_y)],
-                thickness=max(8.0, 24.0 * s * zoom),
+                [(pawl_piv_x - 38 * s * zoom, pawl_piv_y - 34 * s * zoom), (pawl_piv_x, pawl_piv_y), (pawl_end_x, pawl_end_y)],
+                thickness=max(7.0, 21.0 * s * zoom),
                 lit_hex=st.materials.metal_rim, shadow_hex=st.materials.metal_shadow,
-                ink_hex=st.ink.ink_hex, ink_width=ink_w, draw_index=draw_idx + 9, boil_amp=boil,
+                ink_hex=st.ink.ink_hex, ink_width=ink_w * 0.92, draw_index=draw_idx + 9, boil_amp=boil,
             )
+            piv_r = 12.5 * s * zoom
+            piv_cap = np.array([(pawl_piv_x + piv_r * math.cos(a), pawl_piv_y + piv_r * math.sin(a)) for a in np.linspace(0.0, math.tau, 16, endpoint=False)])
+            gear_cel.fill(piv_cap, st.materials.metal_lit, closed=True)
+            gear_cel.stroke_tapered(piv_cap, st.ink.ink_hex, ink_w * 0.78, pressure_seed=draw_idx + 31, closed=True)
 
             # Main hero 28T astrolabe spur gear + outer graduated vernier bezel
             draw_cel_gear(

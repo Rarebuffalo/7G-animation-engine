@@ -122,7 +122,7 @@ def _build_observatory_cliff_rgba(w: int, h: int, ctx: RenderContext, style: Any
     ]
     for idx_p, poly_pts in enumerate(lit_planes):
         col_f = "#3b4673" if idx_p < 2 else "#2b3357"
-        crag_det.fill(np.asarray(poly_pts, dtype=np.float64), col_f, alpha=0.88, closed=True)
+        crag_det.fill(np.asarray(poly_pts, dtype=np.float64), col_f, alpha=1.0, closed=True)
         # Subtle moonlit top rock ridge catchlight
         crag_det.stroke_tapered(np.asarray(poly_pts[:2], dtype=np.float64), "#7888bd", max(1.5, 3.0 * s), alpha=0.45, pressure_seed=idx_p + 5)
 
@@ -132,7 +132,7 @@ def _build_observatory_cliff_rgba(w: int, h: int, ctx: RenderContext, style: Any
         [(w * 0.44, h * 0.74), (w * 0.58, h * 0.78), (w * 0.62, h * 0.92), (w * 0.38, h * 0.90)],
     ]
     for sp_pts in shadow_planes:
-        crag_det.fill(np.asarray(sp_pts, dtype=np.float64), "#13162b", alpha=0.85, closed=True)
+        crag_det.fill(np.asarray(sp_pts, dtype=np.float64), "#13162b", alpha=1.0, closed=True)
 
     _, _, cliff_premult = crag_det.to_roi_linear_premult()
     cliff_alpha = np.clip(cliff_premult[..., 3], 0.0, 1.0)
