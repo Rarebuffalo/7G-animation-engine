@@ -1,0 +1,94 @@
+{
+  "film_id": "002_forgotten_observatory",
+  "title": "The Forgotten Observatory",
+  "fps": 24,
+  "resolution": [1080, 1920],
+  "total_frames": 360,
+  "duration_sec": 15.0,
+  "style_pack": "style_packs.cel.CEL_NOCTURNAL_WARM_COOL",
+  "shots": [
+    {
+      "id": "s01_exterior_observatory",
+      "duration_sec": 3.0,
+      "frames": 72,
+      "purpose": "Establish the cliffside stone observatory dome perched above a moonlit sea of clouds with faint warm lantern glow inside the lancet window.",
+      "camera": {
+        "movement": "Restrained low-angle ascending crane push-in",
+        "start_zoom": 1.0,
+        "end_zoom": 1.08
+      },
+      "layers": [
+        "sky_moon_and_cloud_deck",
+        "distant_mountain_ridges_no_ink",
+        "cliff_and_stone_observatory_dome",
+        "lancet_window_warm_interior_glint",
+        "foreground_pine_silhouette_bokeh",
+        "mist_wisps_and_film_finishing"
+      ],
+      "lighting": "Pale moonlight from upper-right washing cliff crags & dome ribs; subtle amber glow from single workshop lancet window.",
+      "exposure": { "camera": 1, "ambient": 3, "window_flicker": 2 }
+    },
+    {
+      "id": "s02_interior_reveal",
+      "duration_sec": 3.0,
+      "frames": 72,
+      "purpose": "Reveal the cluttered astronomer's workshop and heirloom brass astrolabe beside books, rolled star charts, tools, and rear timber shelves beneath the same gothic arch.",
+      "camera": {
+        "eye_start": [-0.20, -0.50, 1.46],
+        "eye_end": [-0.14, 0.16, 1.34],
+        "target": [0.06, 3.10, 1.15],
+        "fov_deg": 45.0
+      },
+      "layers": [
+        "sky_moon_and_cloud_deck",
+        "workshop_stone_arch_and_bookshelves",
+        "perspective_walnut_workbench",
+        "storyteller_clutter_books_scrolls_calipers_hourglass",
+        "astrolabe_mechanism_hero",
+        "oil_lantern_cel",
+        "surface_lit_dust_and_fg_bokeh"
+      ],
+      "lighting": "Upper-right cool moonlight raking arch sill & right bench; warm amber oil lantern left-foreground warming manuscript folds, brass tools, and astrolabe bevels.",
+      "exposure": { "camera": 1, "props": 2 }
+    },
+    {
+      "id": "s03_mechanical_awakening",
+      "duration_sec": 4.0,
+      "frames": 96,
+      "purpose": "Macro close-up of interlocking aged brass spur gears, beveled zodiac rings, lathe turnings, and escapement pawl awakening into coupled rotation.",
+      "camera": {
+        "movement": "Slow oblique macro drift inward with subtle rack focus",
+        "fov_deg": 34.0
+      },
+      "layers": [
+        "soft_defocused_workshop_stone_and_arch_bokeh",
+        "machined_bronze_backplate_and_armature",
+        "interlocking_gear_train_and_escapement_pawl",
+        "engraved_zodiac_bezel_and_riveted_bridges",
+        "raking_lantern_highlights_and_foreground_bokeh_pinion"
+      ],
+      "lighting": "Strong directional warm oil-lamp graze catching chamfered gear teeth & lathe rings, countered by cool slate-blue rim light from the moonlit window.",
+      "exposure": { "camera": 1, "mechanism": 2 }
+    },
+    {
+      "id": "s04_the_discovery",
+      "duration_sec": 5.0,
+      "frames": 120,
+      "purpose": "Six hinged brass aperture leaves iris open as the pointer aligns, unveiling a delicate backlit celestial star-chart dial with restrained warm glow and drifting dust.",
+      "camera": {
+        "movement": "Calm heroic push-in settling straight onto the revealed celestial map",
+        "fov_deg": 38.0
+      },
+      "layers": [
+        "moonlit_arch_and_soft_workshop_depth",
+        "recessed_celestial_vellum_and_brass_star_map",
+        "six_hinged_brass_shutter_petals",
+        "rotating_outer_ring_and_aligned_alidade_pointer",
+        "restrained_warm_map_luminance_and_dust",
+        "foreground_lantern_edge_and_bokeh"
+      ],
+      "lighting": "Moonlit cool perimeter frame contrasting with warm recessed amber-cream parchment luminescence inside the brass bezel—no neon or fantasy beams.",
+      "exposure": { "camera": 1, "aperture_petals": 2, "dust": 1 }
+    }
+  ]
+}

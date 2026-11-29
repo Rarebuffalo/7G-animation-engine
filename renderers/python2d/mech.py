@@ -92,37 +92,50 @@ def draw_cel_gear(
     ctx.arc(cx, cy, inner_r * 0.44, 0.0, math.tau)
     ctx.close_path()
 
-    # Clip region for two-tone cel fill + hard shadow + warm rim highlight
+    # Clip region for machined multi-tone cel fill + recessed web bevel + rim catchlight
     ctx.clip_preserve()
     cel.fill(pts, lit_hex, closed=True)
 
-    # Half-plane cel shadow opposite light_angle_rad
+    # Stepped concentric rim & recessed web pocket (breaks up flat geometric plane)
+    n_arc = 40
+    ang_full = np.linspace(0.0, math.tau, n_arc, endpoint=False)
+    web_r = root_r * 0.86
+    web_pts = np.column_stack([cx + web_r * np.cos(ang_full), cy + web_r * np.sin(ang_full)])
+    cel.fill(web_pts, shadow_hex, alpha=0.22, closed=True)
+
+    # Curved shadow zone opposite light_angle_rad
     nx, ny = math.cos(light_angle_rad), math.sin(light_angle_rad)
     tx, ty = -ny, nx
-    R = outer_r * 1.3
+    R = outer_r * 1.35
     shadow_poly = np.array(
         [
-            [cx + tx * R, cy + ty * R],
-            [cx - tx * R, cy - ty * R],
+            [cx + tx * R + nx * outer_r * 0.14, cy + ty * R + ny * outer_r * 0.14],
+            [cx - nx * outer_r * 0.20, cy - ny * outer_r * 0.20],
+            [cx - tx * R + nx * outer_r * 0.14, cy - ty * R + ny * outer_r * 0.14],
             [cx - tx * R - nx * R * 1.5, cy - ty * R - ny * R * 1.5],
             [cx + tx * R - nx * R * 1.5, cy + ty * R - ny * R * 1.5],
         ],
         dtype=np.float64,
     )
-    cel.fill(shadow_poly, shadow_hex, alpha=0.88, closed=True)
+    cel.fill(shadow_poly, shadow_hex, alpha=0.78, closed=True)
 
-    # Crisp rim band facing light_angle_rad
+    # Crisp rim band & machined specular bevel facing light_angle_rad
     rim_band = np.array(
         [
-            [cx + nx * outer_r * 0.78 + tx * R, cy + ny * outer_r * 0.78 + ty * R],
-            [cx + nx * outer_r * 0.78 - tx * R, cy + ny * outer_r * 0.78 - ty * R],
+            [cx + nx * outer_r * 0.72 + tx * R, cy + ny * outer_r * 0.72 + ty * R],
+            [cx + nx * outer_r * 0.72 - tx * R, cy + ny * outer_r * 0.72 - ty * R],
             [cx + nx * R * 1.3 - tx * R, cy + ny * R * 1.3 - ty * R],
             [cx + nx * R * 1.3 + tx * R, cy + ny * R * 1.3 + ty * R],
         ],
         dtype=np.float64,
     )
-    cel.fill(rim_band, rim_hex, alpha=0.55, closed=True)
+    cel.fill(rim_band, rim_hex, alpha=0.50, closed=True)
     ctx.restore()
+
+    # Concentric machined chamfer arc facing light source
+    arc_ang = np.linspace(light_angle_rad - 1.15, light_angle_rad + 1.15, 18)
+    arc_pts = np.column_stack([cx + root_r * 0.90 * np.cos(arc_ang), cy + root_r * 0.90 * np.sin(arc_ang)])
+    cel.stroke_tapered(arc_pts, rim_hex, max(1.0, ink_width * 0.65), alpha=0.72, pressure_seed=draw_index + 61)
 
     # Variable-width organic ink outline around gear perimeter
     cel.stroke_tapered(
@@ -230,14 +243,17 @@ def draw_engraved_ring_cel(
             pressure_seed=i + draw_index,
         )
 
-    # Rim highlight on inner bevel
+    # Rim highlight on inner & outer machined bevels facing light source
     bevel_pts = np.column_stack(
         [
-            cx + (inner_r + band_w * 0.12) * np.cos(angles),
-            cy + (inner_r + band_w * 0.12) * np.sin(angles),
+            cx + (inner_r + band_w * 0.14) * np.cos(angles),
+            cy + (inner_r + band_w * 0.14) * np.sin(angles),
         ]
     )
-    cel.stroke_tapered(bevel_pts, rim_hex, ink_width * 0.55, alpha=0.65, pressure_seed=draw_index + 9, closed=True)
+    cel.stroke_tapered(bevel_pts, rim_hex, ink_width * 0.55, alpha=0.68, pressure_seed=draw_index + 9, closed=True)
+    lit_arc = np.linspace(light_angle_rad - 1.25, light_angle_rad + 1.25, 20)
+    outer_bev = np.column_stack([cx + (outer_r - band_w * 0.10) * np.cos(lit_arc), cy + (outer_r - band_w * 0.10) * np.sin(lit_arc)])
+    cel.stroke_tapered(outer_bev, "#fff6d1", max(1.0, ink_width * 0.55), alpha=0.76, pressure_seed=draw_index + 15)
     ctx.restore()
 
     cel.stroke_tapered(outer_pts, ink_hex, ink_width, pressure_seed=draw_index + 101, closed=True)

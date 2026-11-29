@@ -1,10 +1,12 @@
 """Python 2D rendering backend (PyCairo + OpenCV + NumPy) for V0.1 & V0.2."""
 
+from renderers.python2d.assets import load_rgba_asset, load_srgb_plate, resize_premult_rgba
 from renderers.python2d.backend import BACKEND_VERSION, CairoLayer, configure_native_threads
 from renderers.python2d.camera import Camera3D, NEAR_PLANE, voronoi_blocks
 from renderers.python2d.ink import LocalizedCel, boil_points, catmull_rom_spline
 from renderers.python2d.lighting import (
     add_lantern_illumination,
+    add_surface_rim_highlight,
     add_volumetric_shaft,
     apply_directional_and_ambient,
     apply_disc_bokeh,
@@ -51,6 +53,7 @@ __all__ = [
     "NEAR_PLANE",
     "ParticleSpec",
     "add_lantern_illumination",
+    "add_surface_rim_highlight",
     "add_volumetric_shaft",
     "apply_directional_and_ambient",
     "apply_disc_bokeh",
@@ -72,6 +75,8 @@ __all__ = [
     "gear_outline_points",
     "gouache_brush_pass",
     "keyed_scalar",
+    "load_rgba_asset",
+    "load_srgb_plate",
     "paint_aged_brass",
     "paint_aged_timber",
     "paint_night_clouds",
@@ -79,6 +84,7 @@ __all__ = [
     "project_contact_shadow",
     "quantize_exposure",
     "render_dust_motes",
+    "resize_premult_rgba",
     "sample_particle_specs",
     "smoothstep",
     "voronoi_blocks",

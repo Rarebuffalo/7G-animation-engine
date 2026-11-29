@@ -162,9 +162,20 @@ def _probe_frame_count(video_path: Path) -> int:
 
 def instantiate_shot(film: FilmConfig, shot_cfg: ShotConfig) -> Shot:
     """Import and instantiate the Shot class for a given ShotConfig."""
-    film_dir_str = str(film.film_dir)
-    if film_dir_str not in sys.path:
-        sys.path.insert(0, film_dir_str)
+    film_dir = film.film_dir.resolve()
+    film_dir_str = str(film_dir)
+    if film_dir_str in sys.path:
+        sys.path.remove(film_dir_str)
+    sys.path.insert(0, film_dir_str)
+
+    # Evict stale `shots` package entries bound to a different film directory in-process
+    existing_shots = sys.modules.get("shots")
+    existing_file = getattr(existing_shots, "__file__", None)
+    if existing_shots is not None and existing_file is not None:
+        if not Path(existing_file).resolve().is_relative_to(film_dir):
+            for mod_key in [k for k in list(sys.modules) if k == "shots" or k.startswith("shots.")]:
+                sys.modules.pop(mod_key, None)
+
     importlib.invalidate_caches()
     mod = importlib.import_module(shot_cfg.module)
     mod = importlib.reload(mod)
@@ -553,3 +564,77 @@ def assemble_film(
         raise
 
     return final_mp4, results, probe_video(final_mp4)
+
+
+def export_delivery_mp4(
+    master_mp4: Path,
+    output_path: Path | None = None,
+    *,
+    crf: str = "23",
+    preset: str = "slower",
+    maxrate: str = "4500k",
+    bufsize: str = "9000k",
+    ffmpeg_bin: str = "ffmpeg",
+) -> tuple[Path, VideoProbe]:
+    """Transcode a smaller Shorts-ready H.264 delivery MP4 from a verified master MP4."""
+    master_probe = probe_video(master_mp4)
+    delivery_mp4 = output_path or master_mp4.with_name(
+        master_mp4.stem.removesuffix("_production") + "_delivery.mp4"
+    )
+    delivery_mp4.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{delivery_mp4.name}.", suffix=".tmp.mp4", dir=str(delivery_mp4.parent)
+    )
+    os.close(fd)
+    tmp_mp4 = Path(tmp_name)
+
+    cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-v",
+        "error",
+        "-i",
+        str(master_mp4),
+        "-c:v",
+        "libx264",
+        "-preset",
+        preset,
+        "-crf",
+        str(crf),
+        "-maxrate",
+        maxrate,
+        "-bufsize",
+        bufsize,
+        "-pix_fmt",
+        "yuv420p",
+        "-x264-params",
+        "colorprim=bt709:transfer=bt709:colormatrix=bt709",
+        "-color_range",
+        "tv",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-movflags",
+        "+faststart",
+        str(tmp_mp4),
+    ]
+    try:
+        _run_checked(cmd, ffmpeg_bin)
+        probe = probe_video(tmp_mp4)
+        if probe.nb_decoded_frames != master_probe.nb_decoded_frames:
+            raise FFmpegError(
+                "ffprobe",
+                1,
+                cmd,
+                f"Delivery MP4 decoded {probe.nb_decoded_frames} frames, expected {master_probe.nb_decoded_frames}",
+            )
+        os.replace(tmp_mp4, delivery_mp4)
+    except BaseException:
+        tmp_mp4.unlink(missing_ok=True)
+        raise
+
+    return delivery_mp4, probe_video(delivery_mp4)

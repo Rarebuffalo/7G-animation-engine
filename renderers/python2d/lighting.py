@@ -51,6 +51,29 @@ def apply_directional_and_ambient(
     return (linear_rgb * light_field).astype(f32)
 
 
+def add_surface_rim_highlight(
+    linear_rgb: np.ndarray,
+    occluder_alpha: np.ndarray,
+    *,
+    dir_xy: tuple[float, float] = (0.7, -0.7),
+    rim_hex: str = "#9eb8eb",
+    width_px: float = 3.5,
+    strength: float = 0.42,
+) -> np.ndarray:
+    """Catch directional rim light along a surface silhouette border toward dir_xy."""
+    h, w = linear_rgb.shape[:2]
+    dx, dy = float(dir_xy[0]), float(dir_xy[1])
+    norm = max(1e-6, math.hypot(dx, dy))
+    sx = -(dx / norm) * width_px
+    sy = -(dy / norm) * width_px
+    M = np.float32([[1.0, 0.0, sx], [0.0, 1.0, sy]])
+    shifted = cv2.warpAffine(occluder_alpha.astype(f32), M, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    edge = np.clip(occluder_alpha.astype(f32) * (1.0 - np.clip(shifted, 0.0, 1.0)), 0.0, 1.0)
+    edge = _fast_blur(edge, max(0.8, width_px * 0.35))[..., None]
+    c_rim = hex_to_linear(rim_hex)[None, None, :]
+    return (linear_rgb + c_rim * (edge * strength) * (1.0 - np.clip(linear_rgb, 0.0, 1.0) * 0.35)).astype(f32)
+
+
 def add_lantern_illumination(
     linear_rgb: np.ndarray,
     lx: float,
@@ -61,7 +84,7 @@ def add_lantern_illumination(
     intensity: float = 0.72,
     core_hex: str = "#ffe3a8",
 ) -> np.ndarray:
-    """Add localized inverse-falloff warm lantern light pool in linear light."""
+    """Add localized inverse-falloff warm lantern light coupled to surface luminance in linear light."""
     h, w = linear_rgb.shape[:2]
     x0 = max(0, int(lx - radius_px * 1.1))
     x1 = min(w, int(lx + radius_px * 1.1))
@@ -79,9 +102,10 @@ def add_lantern_illumination(
     c_warm = hex_to_linear(warm_hex)[None, None, :]
     c_core = hex_to_linear(core_hex)[None, None, :]
     patch = out[y0:y1, x0:x1]
-    # Multiply-boost underlying warm surfaces + subtle atmospheric screen scatter
-    lit = patch * (1.0 + c_warm * (falloff[..., None] * intensity * 1.35))
-    scatter = c_warm * (falloff[..., None] * intensity * 0.14) + c_core * (core[..., None] * intensity * 0.45)
+    # Preserve deep crevices via surface-luminance coupling while lifting lit faces organically
+    surf_l = np.clip(_lum(np.clip(patch, 0.0, 1.0)) * 3.2 + 0.18, 0.18, 1.0)[..., None]
+    lit = patch * (1.0 + c_warm * (falloff[..., None] * intensity * 1.45))
+    scatter = c_warm * (falloff[..., None] * intensity * 0.11 * surf_l) + c_core * (core[..., None] * intensity * 0.40)
     out[y0:y1, x0:x1] = lit + scatter * (1.0 - np.clip(lit, 0.0, 1.0))
     return out.astype(f32)
 

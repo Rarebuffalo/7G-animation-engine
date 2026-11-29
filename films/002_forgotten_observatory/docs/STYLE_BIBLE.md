@@ -1,0 +1,19 @@
+# Style Bible — *The Forgotten Observatory* (`002_forgotten_observatory`)
+
+## 1. Visual Philosophy (Traditional Japanese Theatrical Cel + Gouache)
+- **Painted Depth Over Vector Flatness:** Environments (clouds, mountain crags, weathered stone blocks, oak shelving, leather bindings) rely on layered gouache value washes, irregular organic asymmetry, and directional brushwork — **never** heavy uniform digital ink contours on distant or architectural elements.
+- **Selective Ink Discipline:** Calligraphic tapered warm-dark ink (`#181326`, ~2.4–2.8 px at `1080w`, localized 2× supersampling) is reserved for **hero mechanical assemblies**, **foreground storyteller props** (scrolls, lamp, calipers, book edges), and silhouette accents where tactile focus lands. Distant silhouettes, clouds, and background shelves use soft painted edge separation.
+- **Surface-Coupled Illumination (No Flat Overlay Stickers):**
+  - **Key Light (Cool):** Pale winter moonlight (`#9eb8eb`) entering from upper-right across all 4 shots (`azimuth ~ +40°` right of vertical, elevated). Hits stone cornices, cliff ledges, timber bevels, chamfered brass rims, and upper parchment folds proportionally to surface orientation/curvature.
+  - **Fill / Practical Key (Warm):** Amber oil lantern & brass lamp (`#ffa947` / `#ffe4ad`) positioned down-left relative to hero instruments in Shots 2–4, warming nearby parchment, wood grain, stone jambs, and brass bevels through surface-modulated falloff rather than uniform screen tinting.
+  - **Shadow Color Harmony:** Never muddy charcoal or pure black; deep nocturnal indigo (`#1c1b36`) and twilight slate-violet (`#2c325e`).
+
+## 2. Shared Palette & Material Language (`style_packs.cel.CEL_NOCTURNAL_WARM_COOL`)
+- **Aged Astronomical Brass:** Anisotropic brushed brass (`#fae093` specular rim, `#c9933c` midtone, `#4e3424` deep bronze shadow, `#395249` subtle verdigris patina in sheltered crevices). Every gear/ring shows chamfered bevel bands, radial lathe turnings, recessed dark gear pockets, engraved dial graduations, and riveted trunnion joints.
+- **Ancient Mountain Masonry:** Irregular multi-course ashlar blocks painted in cool indigo-slate (`#4a5172`) with warm weathered limestone variation (`#686074`), hand-broken horizontal mortar seams (`#21233a`), sheltered damp moss (`#364f4a`), and chiseled sill bevels catching moonlight.
+- **Scholar's Aged Timber & Parchment:** Rich walnut/oak planks (`#583a2c` / `#7b533c`) with chamfered seams and matte varnish sheen; aged cream vellum scrolls & manuscripts (`#dfd1b0` shadowed in `#8f8078`, sepia ink charts `#36282a`).
+
+## 3. Environment & Object Continuity Across Shots 1–4
+- **The Observatory:** High cliffside stone rotunda + split dome shutter overlooking an endless moonlit sea of clouds and jagged midnight pines. Warm amber light glows faintly through the tall arched lancet window visible in Shot 1, establishing the lantern already burning inside before Shot 2 enters.
+- **The Workshop (Shots 2–4):** Looking toward that same tall pointed gothic stone arch framed upper-right in Shot 2. Left side of the walnut bench holds the brass-caged oil lantern, stacked leather astrological folios, unrolled celestial parchment held by a brass paperweight, inkwell & calipers; rear wall shelves carry apothecary/glass globes and scrolls; right-center holds the heirloom **Meridian Astrolabe Cradle**.
+- **The Awakening Mechanism (Shots 3–4):** Close-up in Shot 3 reveals the beveled planetary spur gear (`24T`), counter-rotating zodiac bezel (`24 ticks`), inner pinion (`12T`), curved anchor escapement pawl, and recessed lathe-turned faceplates seen from Shot 2. In Shot 4, six hinged brass shutter petals part outward around the ring aperture to unveil the recessed backlit celestial star-chart dial (constellation arcs, ecliptic rings, and golden astrolabe pointer settling over Polaris).

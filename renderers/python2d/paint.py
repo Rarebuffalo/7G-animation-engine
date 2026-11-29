@@ -102,41 +102,71 @@ def paint_weathered_stone(
     mortar_hex: str = "#22253a",
     moss_hex: str = "#384f48",
 ) -> np.ndarray:
-    """Paint weathered ashlar stonework with Voronoi mortar joints, mineral stains, and chisel brushwork."""
+    """Paint weathered ashlar masonry courses with chiseled bevels, mineral stains, and brushwork."""
     y, x = np.mgrid[0:h, 0:w].astype(f32)
-    cell_w = max(24.0, 145.0 * scale)
-    cell_h = max(18.0, 92.0 * scale)
+    cell_w = max(28.0, 168.0 * scale)
+    cell_h = max(16.0, 76.0 * scale)
 
-    # Organic distortion so stone courses never look like sterile geometric tiles
-    warp_x = fbm_multiscale(h, w, (64.0, 22.0), seed=seed + 1) * (10.0 * scale)
-    warp_y = fbm_multiscale(h, w, (64.0, 22.0), seed=seed + 2) * (7.0 * scale)
-    crev, cid = voronoi_blocks(x + warp_x, y + warp_y, cell_w, cell_h, seed=seed + 3, jitter=0.45)
+    # Irregular running-bond ashlar blocks distorted by low-frequency organic stone hand-break
+    warp_x = fbm_multiscale(h, w, (72.0, 24.0), seed=seed + 1) * (8.5 * scale)
+    warp_y = fbm_multiscale(h, w, (72.0, 24.0), seed=seed + 2) * (5.0 * scale)
+    wx = x + warp_x
+    wy = y + warp_y
+
+    row = np.floor(wy / cell_h).astype(np.int32)
+    row_offset = (row % 2).astype(f32) * (0.48 * cell_w)
+    # Vary block widths gently per row via deterministic hash
+    bx_coord = (wx + row_offset) / cell_w
+    col = np.floor(bx_coord).astype(np.int32)
+    fy = (wy / cell_h) - row
+    fx = bx_coord - col
+
+    # Edge distances to broken horizontal & vertical mortar seams
+    dv = np.minimum(fx, 1.0 - fx) * (cell_w / max(1.0, cell_h))
+    dh = np.minimum(fy, 1.0 - fy)
+    seam_dist = np.minimum(dv, dh)
+
+    # Deterministic per-stone hash for tone/temperature variation
+    rng = np.random.default_rng(seed + 3)
+    h_idx = ((row * 73856093) ^ (col * 19349663)) & 0xFF
+    lut_val = rng.uniform(0.0, 1.0, size=256).astype(f32)
+    lut_warm = rng.uniform(0.0, 1.0, size=256).astype(f32)
+    cid = lut_val[h_idx]
+    warm_w = lut_warm[h_idx]
 
     c_base = hex_to_linear(base_hex)
     c_warm = hex_to_linear(warm_hex)
     c_mortar = hex_to_linear(mortar_hex)
     c_moss = hex_to_linear(moss_hex)
 
-    # Per-stone color variation + subtle mineral weathering
-    stone_col = c_base[None, None, :] * (1.0 - cid[..., None] * 0.45) + c_warm[None, None, :] * (cid[..., None] * 0.45)
-    stone_col = stone_col * (0.76 + 0.42 * cid[..., None])
+    # Multi-tone ashlar block wash + subtle stone surface pitting
+    grain = fbm_multiscale(h, w, (36.0 * scale, 12.0 * scale, 4.5), seed=seed + 17)
+    stone_col = c_base[None, None, :] * (1.0 - warm_w[..., None] * 0.58) + c_warm[None, None, :] * (
+        warm_w[..., None] * 0.58
+    )
+    stone_col = stone_col * (0.74 + 0.42 * cid[..., None] + 0.14 * grain[..., None])
+
+    # Chiseled top block bevel highlight + darkened lower overhang shadow
+    top_bevel = np.clip(1.0 - np.abs(fy - 0.08) / 0.06, 0.0, 1.0)[..., None] * 0.24
+    bot_under = np.clip(1.0 - (1.0 - fy) / 0.11, 0.0, 1.0)[..., None] * 0.30
+    stone_col = stone_col * (1.0 + top_bevel - bot_under)
 
     # Mortar crevices & darkened edge chips
-    crev_mask = np.clip(1.0 - crev / 0.065, 0.0, 1.0)[..., None]
-    stone_col = stone_col * (1.0 - crev_mask * 0.82) + c_mortar[None, None, :] * (crev_mask * 0.82)
+    crev_mask = np.clip(1.0 - seam_dist / 0.072, 0.0, 1.0)[..., None]
+    stone_col = stone_col * (1.0 - crev_mask * 0.86) + c_mortar[None, None, :] * (crev_mask * 0.86)
 
-    # Damp moss / mineral patina concentrated near crevices and lower stonework
+    # Damp moss / mineral patina concentrated near crevices and weathering pockets
     moss_noise = fbm_multiscale(h, w, (95.0, 32.0), seed=seed + 21)
-    moss_mask = np.clip((moss_noise - 0.35) * 0.85, 0.0, 0.55)[..., None] * (0.45 + 0.55 * crev_mask)
+    moss_mask = np.clip((moss_noise - 0.30) * 0.90, 0.0, 0.62)[..., None] * (0.35 + 0.65 * crev_mask)
     stone_col = stone_col * (1.0 - moss_mask) + c_moss[None, None, :] * moss_mask
 
     return gouache_brush_pass(
         stone_col,
         seed=seed + 31,
-        stroke_angle_deg=12.0,
-        stroke_len_px=max(12.0, 34.0 * scale),
-        dab_count=240,
-        contrast_jitter=0.10,
+        stroke_angle_deg=8.0,
+        stroke_len_px=max(14.0, 38.0 * scale),
+        dab_count=280,
+        contrast_jitter=0.11,
     )
 
 
@@ -199,7 +229,7 @@ def paint_aged_brass(
     patina_hex: str = "#384e45",
     center: tuple[float, float] = (0.5, 0.5),
 ) -> np.ndarray:
-    """Paint antique brushed brass with warm specular sheen and subtle oxidized patina."""
+    """Paint antique brushed brass with concentric lathe-turning grooves and oxidized patina."""
     y, x = np.mgrid[0:h, 0:w].astype(f32)
     cx, cy = w * center[0], h * center[1]
     dx = x - cx
@@ -207,18 +237,21 @@ def paint_aged_brass(
     ang = np.arctan2(dy, dx)
     rad = np.hypot(dx, dy) / max(1.0, min(w, h) * 0.5)
 
-    # Anisotropic brushed radial/concentric sheen
-    sheen = (np.cos(ang * 2.0 - 0.8) * 0.5 + 0.5) * 0.55 + np.sin(rad * 22.0) * 0.05
-    tarnish = fbm_multiscale(h, w, (70.0 * scale, 24.0 * scale), seed=seed + 7)
-    sheen = np.clip(sheen + tarnish * 0.14, 0.0, 1.0)[..., None]
+    # Anisotropic brushed sheen + fine lathe concentric machining rings + subtle surface scratches
+    lathe = np.sin(rad * 72.0) * 0.065 + np.sin(rad * 165.0) * 0.035
+    brushed = np.cos(ang * 2.0 - 0.85) * 0.28 + np.cos(ang * 6.0 + 0.4) * 0.08
+    tarnish = fbm_multiscale(h, w, (64.0 * scale, 20.0 * scale, 6.0 * scale), seed=seed + 7)
+    sheen = np.clip(0.46 + brushed + lathe + tarnish * 0.16, 0.0, 1.0)[..., None]
 
     c_bright = hex_to_linear(bright_hex)[None, None, :]
     c_mid = hex_to_linear(mid_hex)[None, None, :]
     c_patina = hex_to_linear(patina_hex)[None, None, :]
 
     metal = c_mid * (1.0 - sheen) + c_bright * sheen
-    patina_mask = np.clip((tarnish - 0.55) * 0.9, 0.0, 0.48)[..., None]
-    metal = metal * (1.0 - patina_mask) + c_patina * patina_mask
+    # Subtle verdigris & dark oil oxidation pooling in low-sheen mottled pockets
+    patina_mask = np.clip((tarnish - 0.42) * 0.95, 0.0, 0.52)[..., None]
+    oil_shade = np.clip(0.84 + 0.26 * np.sin(rad * 28.0 + tarnish * 4.0), 0.72, 1.08)[..., None]
+    metal = (metal * (1.0 - patina_mask) + c_patina * patina_mask) * oil_shade
     return np.clip(metal, 0.0, 1.5).astype(f32)
 
 

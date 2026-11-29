@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core.exporter import assemble_film
+from core.exporter import assemble_film, export_delivery_mp4
 from tools.common import REPO_ROOT, resolve_film
 
 
@@ -23,6 +23,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=1, help="Worker processes (default: 1 sequential)")
     ap.add_argument("--force", action="store_true", help="Force re-render all shots")
     ap.add_argument("--no-cache", action="store_true", help="Disable caching")
+    ap.add_argument("--delivery", action="store_true", help="Also emit smaller H.264 delivery MP4 from master")
     ap.add_argument("--out", default=None, help="Optional custom output MP4 path")
     args = ap.parse_args()
 
@@ -54,6 +55,13 @@ def main() -> None:
         f"codec={probe.codec_name}, pix_fmt={probe.pix_fmt}, "
         f"color={probe.color_space}/{probe.color_primaries}/{probe.color_transfer} range={probe.color_range}"
     )
+
+    if args.delivery:
+        deliv_path, deliv_probe = export_delivery_mp4(mp4_path)
+        print(
+            f"Delivery MP4  -> {deliv_path} ({deliv_path.stat().st_size / 1024:.1f} KiB, "
+            f"decoded_frames={deliv_probe.nb_decoded_frames})"
+        )
 
 
 if __name__ == "__main__":
