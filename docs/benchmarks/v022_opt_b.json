@@ -1,0 +1,254 @@
+{
+  "workloads": [
+    {
+      "film_id": "001_midnight_astrolabe",
+      "shot_id": "s01_observatory_astrolabe",
+      "frames": [
+        12,
+        60,
+        108
+      ],
+      "cold_setup_sec": 2.0931,
+      "warm_setup_median_sec": 0.0552,
+      "warm_frame_median_sec": 1.3469,
+      "warm_frame_min_sec": 1.2523,
+      "warm_frame_max_sec": 1.4536,
+      "warm_frame_stdev_sec": 0.0787,
+      "cold_peak_pss_mb": 630.38,
+      "warm_peak_pss_mb": 872.33,
+      "warm_peak_rss_mb": 880.95,
+      "cache_bytes": 72832237,
+      "diff_vs_baseline": [
+        {
+          "frame": 12,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 60,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 108,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        }
+      ]
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s01_exterior_observatory",
+      "frames": [
+        10,
+        36,
+        62
+      ],
+      "cold_setup_sec": 2.3724,
+      "warm_setup_median_sec": 0.09,
+      "warm_frame_median_sec": 0.5463,
+      "warm_frame_min_sec": 0.5258,
+      "warm_frame_max_sec": 0.554,
+      "warm_frame_stdev_sec": 0.0112,
+      "cold_peak_pss_mb": 1047.57,
+      "warm_peak_pss_mb": 951.98,
+      "warm_peak_rss_mb": 960.61,
+      "cache_bytes": 89432652,
+      "diff_vs_baseline": [
+        {
+          "frame": 10,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 36,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 62,
+          "max_f32_abs_diff": 2e-07,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        }
+      ]
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s02_interior_reveal",
+      "frames": [
+        10,
+        36,
+        62
+      ],
+      "cold_setup_sec": 1.9209,
+      "warm_setup_median_sec": 0.0582,
+      "warm_frame_median_sec": 1.4144,
+      "warm_frame_min_sec": 1.3088,
+      "warm_frame_max_sec": 1.5188,
+      "warm_frame_stdev_sec": 0.0755,
+      "cold_peak_pss_mb": 1021.3,
+      "warm_peak_pss_mb": 983.72,
+      "warm_peak_rss_mb": 992.35,
+      "cache_bytes": 72832238,
+      "diff_vs_baseline": [
+        {
+          "frame": 10,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 36,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 62,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        }
+      ]
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s03_mechanical_awakening",
+      "frames": [
+        16,
+        48,
+        49,
+        80
+      ],
+      "cold_setup_sec": 0.8182,
+      "warm_setup_median_sec": 0.0107,
+      "warm_frame_median_sec": 0.9574,
+      "warm_frame_min_sec": 0.9051,
+      "warm_frame_max_sec": 1.0457,
+      "warm_frame_stdev_sec": 0.045,
+      "cold_peak_pss_mb": 920.42,
+      "warm_peak_pss_mb": 904.42,
+      "warm_peak_rss_mb": 913.04,
+      "cache_bytes": 28423069,
+      "diff_vs_baseline": [
+        {
+          "frame": 16,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 48,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 49,
+          "max_f32_abs_diff": 1e-07,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 80,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        }
+      ]
+    },
+    {
+      "film_id": "002_forgotten_observatory",
+      "shot_id": "s04_the_discovery",
+      "frames": [
+        18,
+        60,
+        102
+      ],
+      "cold_setup_sec": 1.7329,
+      "warm_setup_median_sec": 0.0382,
+      "warm_frame_median_sec": 1.1698,
+      "warm_frame_min_sec": 1.1121,
+      "warm_frame_max_sec": 1.2509,
+      "warm_frame_stdev_sec": 0.0522,
+      "cold_peak_pss_mb": 981.94,
+      "warm_peak_pss_mb": 912.41,
+      "warm_peak_rss_mb": 921.04,
+      "cache_bytes": 56744548,
+      "diff_vs_baseline": [
+        {
+          "frame": 18,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 60,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        },
+        {
+          "frame": 102,
+          "max_f32_abs_diff": 0.0,
+          "mean_f32_abs_diff": 0.0,
+          "rmse_f32": 0.0,
+          "max_srgb_u8_diff": 0,
+          "changed_u8_pixels": 0,
+          "changed_u8_pct": 0.0
+        }
+      ]
+    }
+  ]
+}

@@ -68,3 +68,38 @@ def test_roi_shadow_rim_and_volumetric_exact_parity() -> None:
     beam = add_volumetric_shaft(base, [(120, 20), (180, 20), (160, 180), (90, 180)], intensity=0.2, soft_px=6.0)
     assert np.array_equal(beam[260:, :], base[260:, :])
     assert float(beam[100, 135, 2]) > float(base[100, 135, 2])
+
+
+def test_alpha_aware_2d_srgb_lut_exhaustive_exact_match() -> None:
+    """Test ALL 65,536 (val_p, alpha) 8-bit pairs for Cairo premultiplied + straight LUT parity."""
+    from core.color import (
+        cairo_argb32_to_linear_premult_rgba,
+        srgb_rgba_u8_to_linear_premult_rgba,
+        srgb_to_linear,
+    )
+
+    a_vals = np.arange(256, dtype=np.uint8)[:, None]
+    v_vals = np.arange(256, dtype=np.uint8)[None, :]
+    bgra = np.zeros((256, 256, 4), dtype=np.uint8)
+    bgra[..., 0] = v_vals  # B
+    bgra[..., 1] = v_vals  # G
+    bgra[..., 2] = v_vals  # R
+    bgra[..., 3] = a_vals  # A
+
+    lut_out = cairo_argb32_to_linear_premult_rgba(bgra)
+
+    # Exact reference computation (without LUT path, via float32 fallback)
+    ref_arr = bgra[..., [2, 1, 0, 3]].astype(np.float32) / 255.0
+    ref_alpha = ref_arr[..., 3:4]
+    safe_a = np.maximum(ref_alpha, 1e-6)
+    straight_srgb = np.where(ref_alpha > 1e-6, np.clip(ref_arr[..., :3] / safe_a, 0.0, 1.0), 0.0)
+    ref_out = np.concatenate([srgb_to_linear(straight_srgb) * ref_alpha, ref_alpha], axis=-1).astype(np.float32)
+
+    assert np.array_equal(lut_out, ref_out)
+    # Alpha-zero pixels must remain exact zero regardless of color channel garbage
+    assert np.all(lut_out[0, :, :] == 0.0)
+
+    # Straight RGBA path parity across all 256x256 (v, a) pairs
+    straight_lut = srgb_rgba_u8_to_linear_premult_rgba(bgra, already_premultiplied=False)
+    ref_straight = np.concatenate([srgb_to_linear(bgra[..., :3].astype(np.float32) / 255.0) * ref_alpha, ref_alpha], axis=-1).astype(np.float32)
+    assert np.array_equal(straight_lut, ref_straight)
