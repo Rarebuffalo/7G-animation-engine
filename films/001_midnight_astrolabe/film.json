@@ -1,0 +1,32 @@
+{
+  "id": "001_midnight_astrolabe",
+  "title": "The Midnight Astrolabe",
+  "seed": 7201,
+  "fps": 24,
+  "base_resolution": [1080, 1920],
+  "shots": [
+    {
+      "id": "s01_observatory_astrolabe",
+      "module": "shots.s01_observatory_astrolabe",
+      "frames": 120,
+      "seed_offset": 1,
+      "params": {
+        "arch_cx_norm": 0.55,
+        "arch_cy_norm": 0.33,
+        "arch_rx_norm": 0.30,
+        "arch_ry_norm": 0.22,
+        "horizon_y_norm": 0.58,
+        "moon_center": [0.64, 0.27],
+        "eye_start": [-0.22, -0.55, 1.48],
+        "eye_end": [-0.14, 0.42, 1.30],
+        "target": [0.08, 3.20, 1.16],
+        "cx_norm": 0.54,
+        "cy_norm": 0.48,
+        "fov_deg": 46.0,
+        "astrolabe_world": [0.16, 2.75, 1.18],
+        "lantern_world": [-0.46, 2.38, 0.88],
+        "base_rpm": 16.0
+      }
+    }
+  ]
+}

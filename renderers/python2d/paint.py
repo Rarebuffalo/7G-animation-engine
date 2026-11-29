@@ -250,28 +250,42 @@ def paint_night_clouds(
     mx, my = moon_center
     aspect = h / float(w)
     mdist = np.sqrt((x_norm - mx) ** 2 + ((y_norm - my) * aspect) ** 2)
-    halo = np.clip(1.0 - mdist / 0.48, 0.0, 1.0) ** 2.4
+    halo = np.clip(1.0 - mdist / 0.52, 0.0, 1.0) ** 2.2
     moon_col = hex_to_linear("#dfe7ff")[None, None, :]
-    sky = sky + moon_col * (halo[..., None] * 0.34)
-    disc_mask = np.clip((0.068 - mdist) / 0.005, 0.0, 1.0)[..., None]
+    sky = sky + moon_col * (halo[..., None] * 0.36)
+    disc_mask = np.clip((0.068 - mdist) / 0.004, 0.0, 1.0)[..., None]
     sky = sky * (1.0 - disc_mask) + hex_to_linear("#f5f7ff")[None, None, :] * disc_mask
 
-    # Sea of moonlit clouds below horizon_y_norm - 0.12
-    cloud_noise = fbm_multiscale(h, w, (135.0 * scale, 52.0 * scale, 18.0 * scale), seed=seed + 13, aspect=2.2)
-    cloud_band = np.clip((y_norm - (horizon_y_norm - 0.14)) / 0.22, 0.0, 1.0)
-    density = np.clip(cloud_band + cloud_noise * 0.32, 0.0, 1.2)
+    # Crisp night starfield in upper sky away from the bright moon halo
+    rng = np.random.default_rng(seed + 71)
+    for _ in range(52):
+        sx = float(rng.uniform(0.08, 0.92))
+        sy = float(rng.uniform(0.06, horizon_y_norm - 0.14))
+        d_m = math.hypot(sx - mx, (sy - my) * aspect)
+        if d_m > 0.11:
+            px, py = int(sx * w), int(sy * h)
+            rad = max(1, int(round((1.0 if rng.random() > 0.25 else 2.0) * scale)))
+            bright = float(rng.uniform(0.28, 0.85))
+            cv2.circle(sky, (px, py), rad, [float(v * bright) for v in hex_to_linear("#eef2ff")], -1, cv2.LINE_AA)
 
-    c_shadow = hex_to_linear("#283164")[None, None, :]
-    c_mid = hex_to_linear("#5966a3")[None, None, :]
-    c_lit = hex_to_linear("#aab6e6")[None, None, :]
+    # Layered moonlit clouds anchored to lower sky deck (avoids isolated high-altitude blobs)
+    cloud_noise = fbm_multiscale(h, w, (145.0 * scale, 54.0 * scale, 20.0 * scale), seed=seed + 13, aspect=2.4)
+    cloud_band = np.clip((y_norm - (horizon_y_norm - 0.22)) / 0.26, 0.0, 1.0)
+    upper_gate = np.clip((y_norm - 0.22) / 0.24, 0.0, 1.0)
+    density = np.clip(cloud_band * 0.92 + np.maximum(0.0, cloud_noise) * 0.38 * upper_gate, 0.0, 1.25)
 
-    # Stepped gouache cloud value bands (colored shadows, never muddy gray)
+    c_shadow = hex_to_linear("#263163")[None, None, :]
+    c_mid = hex_to_linear("#5666a6")[None, None, :]
+    c_lit = hex_to_linear("#b6c4f2")[None, None, :]
+
+    # Stepped gouache cloud value bands with silvery moonlit top crests
+    crest = np.clip(0.60 + 0.40 * np.clip(1.0 - mdist / 0.45, 0.0, 1.0), 0.60, 1.0)[..., None]
     cloud_rgb = np.where(
-        density[..., None] < 0.45,
+        density[..., None] < 0.48,
         c_shadow,
-        np.where(density[..., None] < 0.82, c_mid, c_lit),
+        np.where(density[..., None] < 0.84, c_mid, c_lit * crest),
     )
-    cloud_alpha = np.clip((density - 0.25) / 0.35, 0.0, 1.0)[..., None]
+    cloud_alpha = np.clip((density - 0.32) / 0.32, 0.0, 0.94)[..., None]
     out = sky * (1.0 - cloud_alpha) + cloud_rgb * cloud_alpha
 
     return gouache_brush_pass(

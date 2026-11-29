@@ -1,0 +1,30 @@
+{
+  "film_id": "001_midnight_astrolabe",
+  "fps": 24,
+  "resolution": [1080, 1920],
+  "style_pack": "style_packs.cel.CEL_NOCTURNAL_WARM_COOL",
+  "shots": [
+    {
+      "id": "s01_observatory_astrolabe",
+      "frames": 120,
+      "purpose": "Continuous 5s slow push-in toward the awakening brass astrolabe inside the moonlit stone observatory.",
+      "camera": {
+        "eye_start": [-0.22, -0.55, 1.48],
+        "eye_end": [-0.14, 0.42, 1.30],
+        "target": [0.08, 3.20, 1.16],
+        "fov_deg": 46.0
+      },
+      "layers": [
+        "sky_and_night_clouds",
+        "stone_observatory_arch",
+        "timber_workbench_3d",
+        "astrolabe_brass_assembly",
+        "oil_lantern_cel",
+        "volumetric_moon_shaft_and_dust",
+        "foreground_bokeh_silhouette"
+      ],
+      "lighting": "Cool upper-right moonlight through stone arch opposed by warm lower-left amber oil lantern with coherent bench cast shadows.",
+      "exposure": 2
+    }
+  ]
+}

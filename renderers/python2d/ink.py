@@ -116,11 +116,12 @@ class LocalizedCel:
         self.ctx.translate(-self.x0, -self.y0)
         self.ctx.set_antialias(cairo.ANTIALIAS_BEST)
 
-    def path(self, pts: np.ndarray, *, closed: bool = True) -> None:
+    def path(self, pts: np.ndarray, *, closed: bool = True, new_path: bool = True) -> None:
         P = np.asarray(pts, dtype=np.float64)
         if len(P) == 0:
             return
-        self.ctx.new_path()
+        if new_path:
+            self.ctx.new_path()
         self.ctx.move_to(float(P[0, 0]), float(P[0, 1]))
         for x, y in P[1:]:
             self.ctx.line_to(float(x), float(y))

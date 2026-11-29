@@ -133,7 +133,7 @@ def draw_cel_gear(
         closed=True,
     )
 
-    # Inner hub ink ring + spoke inner rims
+    # Inner hub ink ring + spoke cutout perimeter ink edges
     hub_pts = np.array(
         [
             (cx + ring_inner * math.cos(a), cy + ring_inner * math.sin(a))
@@ -141,6 +141,20 @@ def draw_cel_gear(
         ]
     )
     cel.stroke_tapered(hub_pts, ink_hex, ink_width * 0.75, pressure_seed=draw_index + 31, closed=True)
+    if spokes > 0 and ring_outer > ring_inner * 1.12:
+        spoke_step = math.tau / float(spokes)
+        gap = spoke_step * 0.62
+        for s in range(spokes):
+            sa0 = angle_rad + s * spoke_step + (spoke_step - gap) * 0.5
+            sa1 = sa0 + gap
+            a_arc = np.linspace(sa0, sa1, 8)
+            win = np.vstack(
+                [
+                    np.column_stack([cx + ring_outer * np.cos(a_arc), cy + ring_outer * np.sin(a_arc)]),
+                    np.column_stack([cx + ring_inner * np.cos(a_arc[::-1]), cy + ring_inner * np.sin(a_arc[::-1])]),
+                ]
+            )
+            cel.stroke_tapered(win, ink_hex, ink_width * 0.58, pressure_seed=draw_index + 40 + s, closed=True)
 
 
 def draw_engraved_ring_cel(
@@ -174,9 +188,9 @@ def draw_engraved_ring_cel(
     ctx = cel.ctx
     ctx.save()
     ctx.set_fill_rule(1)
-    cel.path(outer_pts, closed=True)
+    cel.path(outer_pts, closed=True, new_path=True)
     ctx.new_sub_path()
-    cel.path(inner_pts[::-1], closed=True)
+    cel.path(inner_pts[::-1], closed=True, new_path=False)
     ctx.clip_preserve()
 
     cel.fill(outer_pts, lit_hex, closed=True)

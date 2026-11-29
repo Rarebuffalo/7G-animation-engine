@@ -208,10 +208,10 @@ def apply_film_finishing(
     *,
     halation_thresh: float = 0.68,
     halation_amt: float = 0.14,
-    grain_amt: float = 0.016,
+    grain_amt: float = 0.0085,
     vignette_amt: float = 0.22,
 ) -> np.ndarray:
-    """Apply restrained highlight halation, optical vignette, and luminance-weighted film grain."""
+    """Apply restrained highlight halation, optical vignette, and perceptual silver-halide film grain."""
     img = linear_rgb.astype(f32)
 
     # 1. Subtle warm highlight halation around bright apertures/lantern core
@@ -230,17 +230,22 @@ def apply_film_finishing(
         vig = np.clip(1.0 - vignette_amt * (r2 * 0.55), 0.55, 1.0)[..., None]
         img = img * vig
 
-    # 3. Luminance-weighted silver-halide grain (shadows hold subtle texture; bright sky stays clean)
+    # Soft highlight shoulder to prevent harsh clipping above 1.0 before perceptual grain
+    knee = 0.85
+    over = np.maximum(0.0, img - knee)
+    img = np.where(img > knee, knee + 0.14 * np.tanh(over / 0.14), img)
+    img = np.clip(img, 0.0, 1.0).astype(f32)
+
+    # 3. Perceptual-domain silver-halide grain (avoids linear-to-sRGB dark shadow noise amplification)
     if grain_amt > 0.0:
         h, w = img.shape[:2]
         rng = np.random.default_rng(abs(int(seed)) * 31337 + int(frame_idx) * 997)
         noise = rng.normal(0.0, 1.0, size=(h, w, 1)).astype(f32)
-        L = _lum(np.clip(img, 0.0, 1.0))[..., None]
-        env = np.clip(1.10 - 0.92 * (L**1.4), 0.14, 1.10)
-        img = img + noise * (grain_amt * env)
+        img_p = np.power(img, 1.0 / 2.2).astype(f32)
+        L_p = _lum(img_p)[..., None]
+        # Peak gently in lower-midtones, taper cleanly toward deep black & specular sky
+        env = np.clip(0.35 + 1.15 * L_p * (1.0 - 0.78 * L_p), 0.25, 0.95)
+        img_p = np.clip(img_p + noise * (grain_amt * env), 0.0, 1.0)
+        img = np.power(img_p, 2.2).astype(f32)
 
-    # Soft highlight shoulder to prevent harsh clipping above 1.0
-    knee = 0.85
-    over = np.maximum(0.0, img - knee)
-    img = np.where(img > knee, knee + 0.14 * np.tanh(over / 0.14), img)
     return np.clip(img, 0.0, 1.0).astype(f32)

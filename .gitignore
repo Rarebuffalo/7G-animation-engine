@@ -6,4 +6,6 @@ films/*/cache/
 films/*/out/
 films/*/dist/
 films/*/qa/
+films/*/review/*/*.png
+films/*/review/*/*.mp4
 *.tmp
