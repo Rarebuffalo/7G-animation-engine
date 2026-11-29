@@ -1,0 +1,285 @@
+"""Procedural gouache painting engine and material generators in linear RGB."""
+
+from __future__ import annotations
+
+import math
+from typing import Sequence
+
+import cv2
+import numpy as np
+
+from core.color import f32, hex_to_linear
+from renderers.python2d.camera import voronoi_blocks
+
+
+def fbm_multiscale(
+    h: int,
+    w: int,
+    scales: Sequence[float] = (96.0, 38.0, 14.0, 5.5),
+    weights: Sequence[float] | None = None,
+    *,
+    seed: int = 0,
+    aspect: float = 1.0,
+) -> np.ndarray:
+    """Zero-mean unit-variance isotropic/anisotropic bicubic FBM noise."""
+    rng = np.random.default_rng(seed)
+    if weights is None:
+        weights = [0.55**i for i in range(len(scales))]
+    out = np.zeros((h, w), dtype=f32)
+    norm_sum = 0.0
+    for sc, wt in zip(scales, weights):
+        gh = max(2, int(h / max(1.0, sc)) + 3)
+        gw = max(2, int(w / max(1.0, sc * aspect)) + 3)
+        grid = rng.standard_normal((gh, gw)).astype(f32)
+        up = cv2.resize(grid, (w, h), interpolation=cv2.INTER_CUBIC)
+        out += float(wt) * up
+        norm_sum += float(wt) ** 2
+    if norm_sum > 0.0:
+        out /= math.sqrt(norm_sum)
+    return out
+
+
+def gouache_brush_pass(
+    img: np.ndarray,
+    *,
+    seed: int,
+    stroke_angle_deg: float = 0.0,
+    stroke_len_px: float = 28.0,
+    dab_count: int = 260,
+    contrast_jitter: float = 0.08,
+    paper_tooth: float = 0.014,
+) -> np.ndarray:
+    """Apply vectorized directional gouache brush marks and fine cold-press paper tooth."""
+    h, w = img.shape[:2]
+    rng = np.random.default_rng(seed)
+    out = img.astype(f32).copy()
+
+    # Multiscale pigment mottling (avoids synthetic flat fills)
+    mottle = fbm_multiscale(h, w, (84.0, 30.0, 11.0), seed=seed + 11)
+    out = out * (1.0 + mottle[..., None] * 0.055)
+
+    # Vectorized flat-brush dabs rendered at 1/2 resolution for speed & soft paint edges
+    sw, sh = max(16, w // 2), max(16, h // 2)
+    dab_layer = np.zeros((sh, sw, 3), dtype=f32)
+    dab_mask = np.zeros((sh, sw), dtype=f32)
+
+    cx_arr = rng.integers(0, sw, size=dab_count)
+    cy_arr = rng.integers(0, sh, size=dab_count)
+    len_arr = rng.uniform(stroke_len_px * 0.35, stroke_len_px * 0.85, size=dab_count)
+    wid_arr = rng.uniform(max(2.0, stroke_len_px * 0.09), max(4.0, stroke_len_px * 0.22), size=dab_count)
+    ang_arr = stroke_angle_deg + rng.normal(0.0, 14.0, size=dab_count)
+    tint_arr = rng.normal(0.0, contrast_jitter, size=dab_count)
+
+    # Sample underlying local pigment color at each dab center so strokes follow form
+    for i in range(dab_count):
+        px = int(cx_arr[i])
+        py = int(cy_arr[i])
+        base_col = out[min(h - 1, py * 2), min(w - 1, px * 2)]
+        dab_col = np.clip(base_col * (1.0 + float(tint_arr[i])), 0.0, 1.5)
+        axes = (max(2, int(len_arr[i] * 0.5)), max(1, int(wid_arr[i] * 0.5)))
+        ang = float(ang_arr[i])
+        cv2.ellipse(dab_layer, (px, py), axes, ang, 0, 360, [float(v) for v in dab_col], -1, cv2.LINE_AA)
+        cv2.ellipse(dab_mask, (px, py), axes, ang, 0, 360, 0.42, -1, cv2.LINE_AA)
+
+    dab_up = cv2.resize(dab_layer, (w, h), interpolation=cv2.INTER_LINEAR)
+    mask_up = np.clip(cv2.resize(dab_mask, (w, h), interpolation=cv2.INTER_LINEAR), 0.0, 0.52)[..., None]
+    out = out * (1.0 - mask_up) + dab_up * mask_up
+
+    # Fine isotropic cold-press paper tooth
+    tooth = fbm_multiscale(h, w, (4.0, 2.2), weights=(0.65, 0.35), seed=seed + 97)
+    out = out * (1.0 + tooth[..., None] * paper_tooth)
+    return np.clip(out, 0.0, 1.5).astype(f32)
+
+
+def paint_weathered_stone(
+    w: int,
+    h: int,
+    scale: float,
+    *,
+    seed: int = 101,
+    base_hex: str = "#4b526e",
+    warm_hex: str = "#686272",
+    mortar_hex: str = "#22253a",
+    moss_hex: str = "#384f48",
+) -> np.ndarray:
+    """Paint weathered ashlar stonework with Voronoi mortar joints, mineral stains, and chisel brushwork."""
+    y, x = np.mgrid[0:h, 0:w].astype(f32)
+    cell_w = max(24.0, 145.0 * scale)
+    cell_h = max(18.0, 92.0 * scale)
+
+    # Organic distortion so stone courses never look like sterile geometric tiles
+    warp_x = fbm_multiscale(h, w, (64.0, 22.0), seed=seed + 1) * (10.0 * scale)
+    warp_y = fbm_multiscale(h, w, (64.0, 22.0), seed=seed + 2) * (7.0 * scale)
+    crev, cid = voronoi_blocks(x + warp_x, y + warp_y, cell_w, cell_h, seed=seed + 3, jitter=0.45)
+
+    c_base = hex_to_linear(base_hex)
+    c_warm = hex_to_linear(warm_hex)
+    c_mortar = hex_to_linear(mortar_hex)
+    c_moss = hex_to_linear(moss_hex)
+
+    # Per-stone color variation + subtle mineral weathering
+    stone_col = c_base[None, None, :] * (1.0 - cid[..., None] * 0.45) + c_warm[None, None, :] * (cid[..., None] * 0.45)
+    stone_col = stone_col * (0.76 + 0.42 * cid[..., None])
+
+    # Mortar crevices & darkened edge chips
+    crev_mask = np.clip(1.0 - crev / 0.065, 0.0, 1.0)[..., None]
+    stone_col = stone_col * (1.0 - crev_mask * 0.82) + c_mortar[None, None, :] * (crev_mask * 0.82)
+
+    # Damp moss / mineral patina concentrated near crevices and lower stonework
+    moss_noise = fbm_multiscale(h, w, (95.0, 32.0), seed=seed + 21)
+    moss_mask = np.clip((moss_noise - 0.35) * 0.85, 0.0, 0.55)[..., None] * (0.45 + 0.55 * crev_mask)
+    stone_col = stone_col * (1.0 - moss_mask) + c_moss[None, None, :] * moss_mask
+
+    return gouache_brush_pass(
+        stone_col,
+        seed=seed + 31,
+        stroke_angle_deg=12.0,
+        stroke_len_px=max(12.0, 34.0 * scale),
+        dab_count=240,
+        contrast_jitter=0.10,
+    )
+
+
+def paint_aged_timber(
+    w: int,
+    h: int,
+    scale: float,
+    *,
+    seed: int = 202,
+    base_hex: str = "#5b3b2c",
+    highlight_hex: str = "#7a533c",
+    seam_hex: str = "#261816",
+    plank_count: int = 6,
+) -> np.ndarray:
+    """Paint aged timber planks with bevel seams, warped wood grain, and gouache brushwork."""
+    y, x = np.mgrid[0:h, 0:w].astype(f32)
+    rng = np.random.default_rng(seed)
+
+    plank_h = h / float(max(1, plank_count))
+    plank_idx = np.clip((y / plank_h).astype(np.int32), 0, plank_count - 1)
+    plank_tint = rng.uniform(0.84, 1.16, size=plank_count).astype(f32)[plank_idx]
+
+    # Wood grain waves distorted along plank length
+    grain_warp = fbm_multiscale(h, w, (180.0 * scale, 22.0 * scale), seed=seed + 5, aspect=3.5)
+    grain_freq = np.sin((y / max(6.0, 14.0 * scale)) + grain_warp * 3.2) * 0.5 + 0.5
+
+    c_base = hex_to_linear(base_hex)
+    c_hi = hex_to_linear(highlight_hex)
+    c_seam = hex_to_linear(seam_hex)
+
+    wood = c_base[None, None, :] * (1.0 - grain_freq[..., None] * 0.55) + c_hi[None, None, :] * (
+        grain_freq[..., None] * 0.55
+    )
+    wood = wood * plank_tint[..., None]
+
+    # Plank seams + subtle wear near plank joints
+    local_y = (y % plank_h) / plank_h
+    seam_dist = np.minimum(local_y, 1.0 - local_y) * plank_h
+    seam_mask = np.clip(1.0 - seam_dist / max(2.0, 4.5 * scale), 0.0, 1.0)[..., None]
+    wood = wood * (1.0 - seam_mask * 0.85) + c_seam[None, None, :] * (seam_mask * 0.85)
+
+    return gouache_brush_pass(
+        wood,
+        seed=seed + 41,
+        stroke_angle_deg=2.0,
+        stroke_len_px=max(16.0, 46.0 * scale),
+        dab_count=220,
+        contrast_jitter=0.08,
+    )
+
+
+def paint_aged_brass(
+    w: int,
+    h: int,
+    scale: float,
+    *,
+    seed: int = 303,
+    bright_hex: str = "#f0c869",
+    mid_hex: str = "#a6752d",
+    patina_hex: str = "#384e45",
+    center: tuple[float, float] = (0.5, 0.5),
+) -> np.ndarray:
+    """Paint antique brushed brass with warm specular sheen and subtle oxidized patina."""
+    y, x = np.mgrid[0:h, 0:w].astype(f32)
+    cx, cy = w * center[0], h * center[1]
+    dx = x - cx
+    dy = y - cy
+    ang = np.arctan2(dy, dx)
+    rad = np.hypot(dx, dy) / max(1.0, min(w, h) * 0.5)
+
+    # Anisotropic brushed radial/concentric sheen
+    sheen = (np.cos(ang * 2.0 - 0.8) * 0.5 + 0.5) * 0.55 + np.sin(rad * 22.0) * 0.05
+    tarnish = fbm_multiscale(h, w, (70.0 * scale, 24.0 * scale), seed=seed + 7)
+    sheen = np.clip(sheen + tarnish * 0.14, 0.0, 1.0)[..., None]
+
+    c_bright = hex_to_linear(bright_hex)[None, None, :]
+    c_mid = hex_to_linear(mid_hex)[None, None, :]
+    c_patina = hex_to_linear(patina_hex)[None, None, :]
+
+    metal = c_mid * (1.0 - sheen) + c_bright * sheen
+    patina_mask = np.clip((tarnish - 0.55) * 0.9, 0.0, 0.48)[..., None]
+    metal = metal * (1.0 - patina_mask) + c_patina * patina_mask
+    return np.clip(metal, 0.0, 1.5).astype(f32)
+
+
+def paint_night_clouds(
+    w: int,
+    h: int,
+    scale: float,
+    *,
+    seed: int = 404,
+    horizon_y_norm: float = 0.68,
+    moon_center: tuple[float, float] = (0.62, 0.24),
+) -> np.ndarray:
+    """Paint atmospheric moonlit twilight sky and layered cel/gouache cloud deck."""
+    y_norm = np.linspace(0.0, 1.0, h, dtype=f32)[:, None]
+    x_norm = np.linspace(0.0, 1.0, w, dtype=f32)[None, :]
+
+    sky_top = hex_to_linear("#121936")[None, None, :]
+    sky_mid = hex_to_linear("#263466")[None, None, :]
+    sky_hor = hex_to_linear("#4b5891")[None, None, :]
+
+    t_sky = np.clip(y_norm / max(0.2, horizon_y_norm), 0.0, 1.0)[..., None]
+    sky = np.where(
+        t_sky < 0.55,
+        sky_top * (1.0 - t_sky / 0.55) + sky_mid * (t_sky / 0.55),
+        sky_mid * (1.0 - (t_sky - 0.55) / 0.45) + sky_hor * ((t_sky - 0.55) / 0.45),
+    )
+
+    # Moon glow & crisp pale disc
+    mx, my = moon_center
+    aspect = h / float(w)
+    mdist = np.sqrt((x_norm - mx) ** 2 + ((y_norm - my) * aspect) ** 2)
+    halo = np.clip(1.0 - mdist / 0.48, 0.0, 1.0) ** 2.4
+    moon_col = hex_to_linear("#dfe7ff")[None, None, :]
+    sky = sky + moon_col * (halo[..., None] * 0.34)
+    disc_mask = np.clip((0.068 - mdist) / 0.005, 0.0, 1.0)[..., None]
+    sky = sky * (1.0 - disc_mask) + hex_to_linear("#f5f7ff")[None, None, :] * disc_mask
+
+    # Sea of moonlit clouds below horizon_y_norm - 0.12
+    cloud_noise = fbm_multiscale(h, w, (135.0 * scale, 52.0 * scale, 18.0 * scale), seed=seed + 13, aspect=2.2)
+    cloud_band = np.clip((y_norm - (horizon_y_norm - 0.14)) / 0.22, 0.0, 1.0)
+    density = np.clip(cloud_band + cloud_noise * 0.32, 0.0, 1.2)
+
+    c_shadow = hex_to_linear("#283164")[None, None, :]
+    c_mid = hex_to_linear("#5966a3")[None, None, :]
+    c_lit = hex_to_linear("#aab6e6")[None, None, :]
+
+    # Stepped gouache cloud value bands (colored shadows, never muddy gray)
+    cloud_rgb = np.where(
+        density[..., None] < 0.45,
+        c_shadow,
+        np.where(density[..., None] < 0.82, c_mid, c_lit),
+    )
+    cloud_alpha = np.clip((density - 0.25) / 0.35, 0.0, 1.0)[..., None]
+    out = sky * (1.0 - cloud_alpha) + cloud_rgb * cloud_alpha
+
+    return gouache_brush_pass(
+        out,
+        seed=seed + 51,
+        stroke_angle_deg=-4.0,
+        stroke_len_px=max(16.0, 42.0 * scale),
+        dab_count=180,
+        contrast_jitter=0.05,
+        paper_tooth=0.01,
+    )

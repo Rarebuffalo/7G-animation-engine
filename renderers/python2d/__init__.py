@@ -1,6 +1,33 @@
-"""Python 2D rendering backend (PyCairo + OpenCV + NumPy) for V0.1."""
+"""Python 2D rendering backend (PyCairo + OpenCV + NumPy) for V0.1 & V0.2."""
 
 from renderers.python2d.backend import BACKEND_VERSION, CairoLayer, configure_native_threads
+from renderers.python2d.camera import Camera3D, NEAR_PLANE, voronoi_blocks
+from renderers.python2d.ink import LocalizedCel, boil_points, catmull_rom_spline
+from renderers.python2d.lighting import (
+    add_lantern_illumination,
+    add_volumetric_shaft,
+    apply_directional_and_ambient,
+    apply_disc_bokeh,
+    apply_film_finishing,
+    disc_aperture_kernel,
+    project_contact_shadow,
+    render_dust_motes,
+)
+from renderers.python2d.mech import (
+    coupled_angle,
+    draw_cel_gear,
+    draw_curved_bracket_cel,
+    draw_engraved_ring_cel,
+    gear_outline_points,
+)
+from renderers.python2d.paint import (
+    fbm_multiscale,
+    gouache_brush_pass,
+    paint_aged_brass,
+    paint_aged_timber,
+    paint_night_clouds,
+    paint_weathered_stone,
+)
 from renderers.python2d.primitives import (
     ParticleSpec,
     build_gradient_grid_plate,
@@ -8,14 +35,51 @@ from renderers.python2d.primitives import (
     draw_seeded_particles,
     sample_particle_specs,
 )
+from renderers.python2d.timing import (
+    ease_in_out_cubic,
+    ease_out_cubic,
+    keyed_scalar,
+    quantize_exposure,
+    smoothstep,
+)
 
 __all__ = [
     "BACKEND_VERSION",
     "CairoLayer",
+    "Camera3D",
+    "LocalizedCel",
+    "NEAR_PLANE",
     "ParticleSpec",
+    "add_lantern_illumination",
+    "add_volumetric_shaft",
+    "apply_directional_and_ambient",
+    "apply_disc_bokeh",
+    "apply_film_finishing",
+    "boil_points",
     "build_gradient_grid_plate",
+    "catmull_rom_spline",
     "configure_native_threads",
+    "coupled_angle",
+    "disc_aperture_kernel",
+    "draw_cel_gear",
+    "draw_curved_bracket_cel",
+    "draw_engraved_ring_cel",
     "draw_mechanical_gear",
     "draw_seeded_particles",
+    "ease_in_out_cubic",
+    "ease_out_cubic",
+    "fbm_multiscale",
+    "gear_outline_points",
+    "gouache_brush_pass",
+    "keyed_scalar",
+    "paint_aged_brass",
+    "paint_aged_timber",
+    "paint_night_clouds",
+    "paint_weathered_stone",
+    "project_contact_shadow",
+    "quantize_exposure",
+    "render_dust_motes",
     "sample_particle_specs",
+    "smoothstep",
+    "voronoi_blocks",
 ]
