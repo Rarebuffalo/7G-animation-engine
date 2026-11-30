@@ -1,0 +1,43 @@
+{
+  "film_id": "003_astronomer_discovery",
+  "fps": 24,
+  "total_frames": 120,
+  "shots": [
+    {
+      "id": "s01_concentration",
+      "frames": 36,
+      "time_span_sec": [0.0, 1.5],
+      "framing": "Medium close-up behind walnut desk & star-chart manuscript",
+      "acting_beats": [
+        "0-14f: Quiet study hold with breathing chest/scarf sway (on threes)",
+        "15-18f: Natural 4-frame eye blink drawing substitution",
+        "19-35f: Resumes focused study; subtle mechanical brass click at f34 (1.42s)"
+      ],
+      "audio_cues": ["room_ambience (0.0-5.0s)", "mech_click (1.42s)"]
+    },
+    {
+      "id": "s02_anticipation_turn",
+      "frames": 48,
+      "time_span_sec": [1.5, 3.5],
+      "framing": "Medium close-up, desk foreground, warm golden glow entering from right",
+      "acting_beats": [
+        "0-5f: Settle from mechanical click",
+        "6-15f: Eye-lead anticipation (irises flick right toward light) + slight downward shoulder recoil",
+        "16-23f: Intermediate perspective head-turn breakdown (pose_02_turn_mid, on twos/ones peak)",
+        "24-47f: Settle into turned alert wonder (pose_03_turn_wonder) with 3-frame scarf follow-through & golden rim sweep"
+      ],
+      "audio_cues": ["mech_click_echo (1.68s)", "celestial_chime_swell (2.30s)"]
+    },
+    {
+      "id": "s03_reaction_wonder",
+      "frames": 36,
+      "time_span_sec": [3.5, 5.0],
+      "framing": "Intimate close-up against shallow-DOF stone/bookshelf & warm right golden glow",
+      "acting_beats": [
+        "0-9f: Settle from turn into closer wonder framing",
+        "10-35f: Parted-lip curiosity & wonder hold with breathing, soft eye catchlight shimmer, and golden light pulse"
+      ],
+      "audio_cues": ["celestial_chime_tail (3.5-5.0s)"]
+    }
+  ]
+}

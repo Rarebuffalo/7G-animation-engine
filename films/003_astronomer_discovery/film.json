@@ -1,0 +1,82 @@
+{
+  "id": "003_astronomer_discovery",
+  "title": "The Astronomer's Discovery",
+  "seed": 9103,
+  "fps": 24,
+  "base_resolution": [1080, 1920],
+  "capabilities": ["hybrid_assets", "cutout_rig_2d"],
+  "shots": [
+    {
+      "id": "s01_concentration",
+      "module": "shots.s01_concentration",
+      "frames": 36,
+      "seed_offset": 1,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d"],
+      "assets": [
+        "assets/prepared/bg_workshop_study.png",
+        "assets/prepared/fg_study_desk.png",
+        "assets/prepared/pose_01_study.png",
+        "assets/prepared/pose_01_blink.png",
+        "assets/prepared/rig_torso_study.png",
+        "assets/prepared/rig_scarf_study.png",
+        "assets/prepared/rig_head_study.png",
+        "assets/prepared/rig_head_blink.png"
+      ],
+      "params": {
+        "blink_start_frame": 15,
+        "blink_duration_frames": 4,
+        "zoom_start": 1.0,
+        "zoom_end": 1.03
+      }
+    },
+    {
+      "id": "s02_anticipation_turn",
+      "module": "shots.s02_anticipation_turn",
+      "frames": 48,
+      "seed_offset": 2,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d"],
+      "assets": [
+        "assets/prepared/bg_workshop_study.png",
+        "assets/prepared/fg_study_desk.png",
+        "assets/prepared/pose_01_study.png",
+        "assets/prepared/pose_01_anticipation.png",
+        "assets/prepared/pose_02_turn_mid.png",
+        "assets/prepared/pose_03_turn_wonder.png",
+        "assets/prepared/rig_torso_study.png",
+        "assets/prepared/rig_scarf_study.png",
+        "assets/prepared/rig_head_study.png",
+        "assets/prepared/rig_head_anticipation.png",
+        "assets/prepared/rig_torso_turn.png",
+        "assets/prepared/rig_scarf_turn.png",
+        "assets/prepared/rig_head_turn_mid.png",
+        "assets/prepared/rig_head_wonder.png"
+      ],
+      "params": {
+        "technique": "hybrid_rig_sub",
+        "zoom_start": 1.0,
+        "zoom_end": 1.045,
+        "golden_glow_start_frame": 8
+      }
+    },
+    {
+      "id": "s03_reaction_wonder",
+      "module": "shots.s03_reaction_wonder",
+      "frames": 36,
+      "seed_offset": 3,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d"],
+      "assets": [
+        "assets/prepared/bg_workshop_reaction.png",
+        "assets/prepared/pose_02_turn_mid.png",
+        "assets/prepared/pose_03_turn_wonder.png",
+        "assets/prepared/pose_04_reaction_closeup.png",
+        "assets/prepared/rig_torso_turn.png",
+        "assets/prepared/rig_scarf_turn.png",
+        "assets/prepared/rig_head_wonder.png"
+      ],
+      "params": {
+        "zoom_start": 1.0,
+        "zoom_end": 1.055
+      }
+    }
+  ]
+}

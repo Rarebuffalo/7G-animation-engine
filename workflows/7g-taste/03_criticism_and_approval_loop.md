@@ -8,13 +8,15 @@ Use automated checks (`pytest`, `ffprobe`, diff/contrast/luma range scans) stric
 
 **Metrics cannot evaluate artistic beauty, story clarity, or stylistic authenticity.** Always inspect actual images via `tools/still.py` + image viewer.
 
-## 2. Visual Review Loop (Capped at Max 2 Correction Rounds)
-1. **Render Hero Frame:** Generate full `1080×1920` hero still + `1:1` detail crop.
-2. **Compare Side-by-Side vs `refs/`:** Name concrete visual differences in plain language (value hierarchy, shadow hue, edge craft, silhouette clarity, material depth).
-3. **Fix Biggest Flaw (Round 1 -> Round 2):** Address the largest structural/artistic weakness per round.
-4. **Hard Stop After Round 2:**
-   - Do **not** endlessly add extra particles, glow, noise, or tweaks to compensate for an unsuitable rendering approach.
-   - If the output still falls short after Round 2, halt iteration and ask the studio owner to either approve direction, supply a painted/Gemini hybrid plate (`tools/prepare_assets.py`), or switch rendering technique.
+## 2. Expressive Character & Scene Approval Sequence (Capped at Max 2 Correction Rounds)
+1. **Establish Approved Character Identity:** Generate and inspect the character reference sheet before creating shot poses.
+2. **Storyboard & Staging:** Lock `near / mid / far` depth tiers, shot progression, and emotional beats.
+3. **Generate Major Key Poses:** Create key poses and expression/eye swaps strictly anchored to the reference sheet.
+4. **Inspect Identity & Anatomy Consistency:** Check proportions, costume, hair silhouette, and line weight at `1:1` before animating.
+5. **Animatic / Motion Preview:** Test lightweight pose-substitution vs cut-out rig motion on short strips (`--sheet`).
+6. **Review Timing, Anticipation & Reaction:** Verify `twos`/`ones` holds, arcs, gaze lead, and follow-through (`0.25x` inspection).
+7. **Render Hero Frames (`1080×1920`):** Compare side-by-side against `refs/` across value hierarchy, shadow hue, edge craft, and light integration.
+8. **Render Draft MP4 & Bounded Correction:** Fix the single largest structural/artistic weakness per round (max `2` rounds). If a technique produces robotic motion or inconsistent anatomy, switch technique rather than adding particle/glow clutter.
 
 ## 3. Final Artistic Approval
 - Technical completion (passing `pytest`, `ffprobe`, benchmarks) is necessary but **insufficient**.

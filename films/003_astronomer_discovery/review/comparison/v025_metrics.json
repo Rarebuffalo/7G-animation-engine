@@ -1,0 +1,65 @@
+{
+  "exec_profile": "laptop",
+  "technique_comparison_s02": {
+    "pose_sub": {
+      "setup_sec": 1.264,
+      "render_48f_sec": 4.831,
+      "decoded_frames": 48,
+      "peak_pss_mb": 261.2,
+      "peak_rss_mb": 294.39,
+      "cpu_temp_before_c": 95.1,
+      "cpu_temp_after_c": 94.6,
+      "mp4_path": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/review/comparison/s02_pose_sub_draft.mp4"
+    },
+    "hybrid_rig_sub": {
+      "setup_sec": 1.218,
+      "render_48f_sec": 5.44,
+      "decoded_frames": 48,
+      "peak_pss_mb": 286.16,
+      "peak_rss_mb": 319.28,
+      "cpu_temp_before_c": 94.4,
+      "cpu_temp_after_c": 89.9,
+      "mp4_path": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/review/comparison/s02_hybrid_rig_sub_draft.mp4"
+    }
+  },
+  "full_5s_draft": {
+    "silent_mp4": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/dist/003_astronomer_discovery_draft.mp4",
+    "sound_mp4": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/dist/003_astronomer_discovery_draft_sound.mp4",
+    "wav_path": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/dist/003_astronomer_discovery_soundtrack.wav",
+    "assemble_sec": 12.557,
+    "decoded_frames_silent": 120,
+    "decoded_frames_sound": 120,
+    "duration_sec": 4.999,
+    "cpu_temp_before_c": 95.1,
+    "cpu_temp_after_c": 92.5,
+    "shots": [
+      {
+        "shot_id": "s01_concentration",
+        "frames": 36,
+        "cached": true,
+        "elapsed_sec": 0.081,
+        "peak_pss_mb": 0.0,
+        "peak_rss_mb": 297.43,
+        "min_system_avail_mb": 7270.23
+      },
+      {
+        "shot_id": "s02_anticipation_turn",
+        "frames": 48,
+        "cached": false,
+        "elapsed_sec": 7.287,
+        "peak_pss_mb": 319.71,
+        "peak_rss_mb": 352.78,
+        "min_system_avail_mb": 7140.59
+      },
+      {
+        "shot_id": "s03_reaction_wonder",
+        "frames": 36,
+        "cached": false,
+        "elapsed_sec": 4.645,
+        "peak_pss_mb": 272.81,
+        "peak_rss_mb": 305.98,
+        "min_system_avail_mb": 7058.86
+      }
+    ]
+  }
+}

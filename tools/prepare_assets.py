@@ -24,6 +24,8 @@ def _spec_from_dict(item: dict) -> AssetPrepSpec:
     polys = tuple(tuple(tuple(float(v) for v in pt) for pt in poly) for poly in item.get("polygons", []))
     arch_raw = item.get("arch")
     arch = tuple(float(v) for v in arch_raw) if arch_raw is not None else None
+    crop_raw = item.get("crop_norm")
+    crop_norm = (float(crop_raw[0]), float(crop_raw[1]), float(crop_raw[2]), float(crop_raw[3])) if crop_raw is not None else None
     pivot_raw = item.get("pivot", [0.5, 0.5])
     return AssetPrepSpec(
         id=str(item["id"]),
@@ -39,6 +41,7 @@ def _spec_from_dict(item: dict) -> AssetPrepSpec:
         softness_px=float(item.get("softness_px", 1.5)),
         decontaminate=bool(item.get("decontaminate", True)),
         decontaminate_radius=int(item.get("decontaminate_radius", 4)),
+        crop_norm=crop_norm,
         polygons=polys,
         arch=arch,  # type: ignore[arg-type]
         invert_mask=bool(item.get("invert_mask", False)),

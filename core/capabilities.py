@@ -41,6 +41,11 @@ CAPABILITY_REGISTRY: dict[str, CapabilitySpec] = {
         module="renderers.python2d.asset_prep",
         description="Immutable raw->prepared hybrid asset normalization, ICC/sRGB & matte prep.",
     ),
+    "cutout_rig_2d": CapabilitySpec(
+        name="cutout_rig_2d",
+        module="renderers.python2d.rig",
+        description="Lightweight 2D parent-child FK hierarchy, drawing substitutions & pose sequencing.",
+    ),
 }
 
 

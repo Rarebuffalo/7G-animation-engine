@@ -13,6 +13,12 @@
 ## 3. Character & Prop Consistency
 - Maintain fixed reference proportions, color keys, pivot joints, and silhouette readability across cuts (`asset_manifest.json` pivots & anchor metadata).
 - Ensure grounded contacts: feet plant cleanly on terrain/floor without skating; held props inherit wrist/table anchors with grounded contact shadows.
+- **5 Evaluation Pillars (Never Conflate Moving Wallpaper with Acting):**
+  1. **Beautiful Artwork:** Consistent hand-painted brushwork, line weight, and silhouette craft.
+  2. **Convincing Movement:** Clear anticipation, curved motion arcs, ease-in/ease-out, and staggered follow-through (`scarf`, `hair`, `cloak`).
+  3. **Character Acting:** Readable intention, gaze shifts, eye blinks, and genuine perspective key-pose substitutions—never rigidly rotating a flat frontal face to fake a turn.
+  4. **Visual Integration:** Matched ink values, grounded contact shadows, and reactive rim/bounce lighting across character and background.
+  5. **Cinematic Storytelling:** Purposeful staging, shot-scale progression, exposure cadence, and synchronized sound cues.
 
 ## 4. Motion Direction & Exposure Timing
 - **Purposeful Cadence:** Pair smooth `on ones` camera pans/push-ins cleanly against crisp `on twos` / `on threes` cel action or mechanical holds (use `ones` selectively on impact/smear frames).

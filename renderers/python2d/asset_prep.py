@@ -43,13 +43,14 @@ class AssetPrepSpec:
     target_size: tuple[int, int] | None = None  # (w, h)
     overscan_px: tuple[int, int, int, int] = (0, 0, 0, 0)  # top, right, bottom, left
     overscan_mode: str = "transparent"  # "transparent" | "edge"
-    matte_mode: str = "existing_alpha"  # "existing_alpha" | "none" | "hsv_chroma" | "polygon" | "arch"
+    matte_mode: str = "existing_alpha"  # "existing_alpha" | "none" | "hsv_chroma" | "border_flood" | "polygon" | "polygon_extend" | "arch"
     chroma_hue_range: tuple[int, int] = (42, 82)
     chroma_sat_min: int = 45
     chroma_val_min: int = 35
     softness_px: float = 1.5
     decontaminate: bool = True
     decontaminate_radius: int = 4
+    crop_norm: tuple[float, float, float, float] | None = None  # (x0, y0, x1, y1) in [0, 1]
     polygons: tuple[tuple[tuple[float, float], ...], ...] = ()
     arch: tuple[float, float, float, float, float] | None = None  # cx_n, cy_n, rx_n, ry_n, bottom_y_n
     invert_mask: bool = False
@@ -187,6 +188,45 @@ def extract_chroma_key_rgba(
         alpha_f = cv2.GaussianBlur(alpha_f.astype(f32), (0, 0), sigmaX=float(softness_px))
     alpha_u8 = np.clip(np.rint(alpha_f * 255.0), 0, 255).astype(np.uint8)
 
+    out_rgb = decontaminate_edges(rgb_u8, alpha_u8, radius_px=decontaminate_radius) if decontaminate else rgb_u8.copy()
+    out_rgb[alpha_u8 == 0] = 0
+    return np.dstack([out_rgb, alpha_u8])
+
+
+def extract_border_flood_rgba(
+    rgb_u8: np.ndarray,
+    *,
+    tol: int = 26,
+    softness_px: float = 1.2,
+    decontaminate: bool = True,
+    decontaminate_radius: int = 4,
+) -> np.ndarray:
+    """Extract foreground RGBA by flood-filling uniform backdrop colors strictly from image borders."""
+    h, w = rgb_u8.shape[:2]
+    work = rgb_u8.copy()
+    ff_mask = np.zeros((h + 2, w + 2), dtype=np.uint8)
+    corners = np.array([rgb_u8[0, 0], rgb_u8[0, w - 1], rgb_u8[h - 1, 0], rgb_u8[h - 1, w - 1]], dtype=np.float32)
+    ref_col = np.median(corners, axis=0)
+    flags = 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE
+    lo_diff = (tol, tol, tol)
+    hi_diff = (tol, tol, tol)
+
+    seeds: list[tuple[int, int]] = []
+    for x in range(0, w, max(1, w // 16)):
+        seeds.extend([(x, 0), (x, h - 1)])
+    for y in range(0, h, max(1, h // 16)):
+        seeds.extend([(0, y), (w - 1, y)])
+    for sx, sy in seeds:
+        if ff_mask[sy + 1, sx + 1] == 0 and float(np.linalg.norm(rgb_u8[sy, sx].astype(np.float32) - ref_col)) <= tol * 1.4:
+            cv2.floodFill(work, ff_mask, (sx, sy), (0, 0, 0), loDiff=lo_diff, upDiff=hi_diff, flags=flags)
+
+    # Trim 1px exterior border anti-aliasing halo from light/parchment sheets before decontamination
+    fg_bin = (ff_mask[1:-1, 1:-1] == 0).astype(np.uint8) * 255
+    fg_bin = cv2.erode(fg_bin, np.ones((3, 3), dtype=np.uint8), iterations=1)
+    alpha_f = fg_bin.astype(f32) / f32(255.0)
+    if softness_px > 0.0:
+        alpha_f = cv2.GaussianBlur(alpha_f, (0, 0), sigmaX=float(softness_px))
+    alpha_u8 = np.clip(np.rint(alpha_f * 255.0), 0, 255).astype(np.uint8)
     out_rgb = decontaminate_edges(rgb_u8, alpha_u8, radius_px=decontaminate_radius) if decontaminate else rgb_u8.copy()
     out_rgb[alpha_u8 == 0] = 0
     return np.dstack([out_rgb, alpha_u8])
@@ -392,6 +432,8 @@ def prepare_asset(
         "pivot": spec.pivot,
         "z_order": spec.z_order,
     }
+    if spec.crop_norm is not None:
+        spec_payload["crop_norm"] = spec.crop_norm
     prep_sig = _sha256_json({"raw_sha256": raw_sha, "spec": spec_payload})
     out_path = prepared_root / f"{spec.id}.png"
 
@@ -409,6 +451,14 @@ def prepare_asset(
         norm_pil, icc_converted = normalize_icc_to_srgb(raw_pil)
 
     arr = np.array(norm_pil.convert("RGBA"), dtype=np.uint8)
+    if spec.crop_norm is not None:
+        ch, cw = arr.shape[:2]
+        x0 = max(0, min(cw - 2, int(round(spec.crop_norm[0] * cw))))
+        y0 = max(0, min(ch - 2, int(round(spec.crop_norm[1] * ch))))
+        x1 = max(x0 + 2, min(cw, int(round(spec.crop_norm[2] * cw))))
+        y1 = max(y0 + 2, min(ch, int(round(spec.crop_norm[3] * ch))))
+        arr = arr[y0:y1, x0:x1].copy()
+
     if spec.matte_mode == "hsv_chroma":
         arr = extract_chroma_key_rgba(
             arr[..., :3],
@@ -419,6 +469,30 @@ def prepare_asset(
             decontaminate=spec.decontaminate,
             decontaminate_radius=spec.decontaminate_radius,
         )
+        if spec.polygons:
+            arr = extract_polygon_or_arch_cutout_rgba(
+                arr,
+                polygons=spec.polygons,
+                invert_mask=spec.invert_mask,
+                feather_px=max(0.8, spec.softness_px * 0.8),
+                decontaminate=False,
+            )
+    elif spec.matte_mode == "border_flood":
+        arr = extract_border_flood_rgba(
+            arr[..., :3],
+            tol=int(spec.chroma_val_min) if spec.chroma_val_min != 35 else 26,
+            softness_px=spec.softness_px,
+            decontaminate=spec.decontaminate,
+            decontaminate_radius=spec.decontaminate_radius,
+        )
+        if spec.polygons:
+            arr = extract_polygon_or_arch_cutout_rgba(
+                arr,
+                polygons=spec.polygons,
+                invert_mask=spec.invert_mask,
+                feather_px=max(0.8, spec.softness_px * 0.8),
+                decontaminate=False,
+            )
     elif spec.matte_mode in ("polygon", "arch"):
         arr = extract_polygon_or_arch_cutout_rgba(
             arr,

@@ -10,7 +10,9 @@ Read this concise index first to locate only the specifications needed for the c
 | `procedural_2d` | `renderers.python2d.backend` | PyCairo supersampled inked cels, NumPy painters (`paint.py`), `mech.py`, `lighting.py`, `timing.py` |
 | `perspective_plane_3d` | `renderers.python2d.camera` | Horizon/near-plane clipped `Camera3D.warp_plane` + Voronoi spatial relief |
 | `held_pose_cache` | `renderers.python2d.pose_cache` | Bounded LRU `HeldPoseCache(maxsize=2)` keyed by pose + scale + draw index |
-| `hybrid_assets` | `renderers.python2d.asset_prep` | Immutable raw -> prepared sRGB normalization (ICC `ImageCms`, alpha checks, HSV/arch cutout, edge decontam, overscan, `asset_manifest.json`) |
+| `hybrid_assets` | `renderers.python2d.asset_prep` | Immutable raw -> prepared sRGB normalization (ICC `ImageCms`, alpha checks, HSV/border-flood/polygon/arch cutout, `crop_norm`, edge decontam, overscan, `asset_manifest.json`) |
+| `cutout_rig_2d` | `renderers.python2d.rig` | Parent-child 2D FK hierarchy, embedded drawing pivots, pose substitution & bounded ROI compositing |
+| `audio_synth` | `core.audio` | Minimal deterministic 48 kHz PCM WAV cue synthesis (`room_ambience`, `mech_click`, `celestial_chime`) + FFmpeg AAC muxing |
 
 - **Core Contract:** [`docs/PRODUCTION_CONTRACT.md`](../docs/PRODUCTION_CONTRACT.md) (`core/` never imports `cairo`, eager `cv2`, or style packs).
 - **Architecture:** [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
@@ -24,6 +26,7 @@ Read this concise index first to locate only the specifications needed for the c
 - `films/000_core_smoke_test/` — Dual-shot engine regression & determinism fixture (`s01_gear_field`, `s02_reverse_pulse`).
 - `films/001_midnight_astrolabe/` — `5s` (`120f`) single-shot nocturnal observatory benchmark.
 - `films/002_forgotten_observatory/` — `15s` (`360f`, 4 shots) multi-shot hybrid-ready observatory study (`shots/observatory_props.py` reusable mechanical props).
+- `films/003_astronomer_discovery/` — `5s` (`120f`, 3 shots) expressive character animation study (`pose_sub` vs `hybrid_rig_sub`, gouache backgrounds, synchronized minimal audio).
 
 ## 4. Automated Artwork Production & Asset Workflow (Antigravity + 7G)
 - **Authorized Artwork Generation (`image-generator`):** Within Antigravity, coding agents invoke the built-in `image-generator` subagent directly (no manual app switching, no extra API keys or credential extraction) to generate original backgrounds, character sheets, pose/expression packs, props, and gouache material textures, or to edit reference artwork. *(Verified local fallback: `gemini-api` CLI and plugin accounts are not configured in this environment; if `image-generator` is unavailable, place user-supplied PNG/JPG files in `films/<id>/assets/raw/`.)*

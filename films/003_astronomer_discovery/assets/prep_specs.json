@@ -1,0 +1,395 @@
+{
+  "assets": [
+    {
+      "id": "bg_workshop_study",
+      "raw_relpath": "bg_workshop_study_raw.png",
+      "kind": "plate",
+      "matte_mode": "none",
+      "target_size": [1080, 1920],
+      "pivot": [0.5, 0.5],
+      "z_order": 5,
+      "validate_alpha": false
+    },
+    {
+      "id": "fg_study_desk",
+      "raw_relpath": "bg_workshop_study_raw.png",
+      "kind": "cutout",
+      "matte_mode": "polygon",
+      "polygons": [
+        [
+          [0.0, 0.662],
+          [0.10, 0.662],
+          [0.145, 0.638],
+          [0.18, 0.662],
+          [1.0, 0.662],
+          [1.0, 1.0],
+          [0.0, 1.0]
+        ]
+      ],
+      "softness_px": 1.4,
+      "decontaminate": true,
+      "decontaminate_radius": 3,
+      "target_size": [1080, 1920],
+      "pivot": [0.5, 0.5],
+      "z_order": 50,
+      "validate_alpha": true
+    },
+    {
+      "id": "bg_workshop_reaction",
+      "raw_relpath": "bg_workshop_reaction_raw.png",
+      "kind": "plate",
+      "matte_mode": "none",
+      "target_size": [1080, 1920],
+      "pivot": [0.5, 0.5],
+      "z_order": 5,
+      "validate_alpha": false
+    },
+    {
+      "id": "pose_01_study",
+      "raw_relpath": "pose_01_study_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "target_size": [920, 920],
+      "pivot": [0.50, 0.90],
+      "z_order": 25,
+      "validate_alpha": true
+    },
+    {
+      "id": "pose_01_blink",
+      "raw_relpath": "pose_01_blink_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "target_size": [920, 920],
+      "pivot": [0.50, 0.90],
+      "z_order": 25,
+      "validate_alpha": true
+    },
+    {
+      "id": "pose_01_anticipation",
+      "raw_relpath": "pose_01_anticipation_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "target_size": [920, 920],
+      "pivot": [0.50, 0.90],
+      "z_order": 25,
+      "validate_alpha": true
+    },
+    {
+      "id": "pose_02_turn_mid",
+      "raw_relpath": "char_astronomer_ref_sheet_raw.png",
+      "kind": "cutout",
+      "matte_mode": "border_flood",
+      "chroma_val_min": 24,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "crop_norm": [0.355, 0.04, 0.635, 0.96],
+      "target_size": [580, 920],
+      "pivot": [0.50, 0.90],
+      "z_order": 25,
+      "validate_alpha": true
+    },
+    {
+      "id": "pose_03_turn_wonder",
+      "raw_relpath": "pose_04_wonder_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "target_size": [920, 920],
+      "pivot": [0.50, 0.90],
+      "z_order": 25,
+      "validate_alpha": true
+    },
+    {
+      "id": "pose_04_reaction_closeup",
+      "raw_relpath": "char_astronomer_ref_sheet_raw.png",
+      "kind": "cutout",
+      "matte_mode": "border_flood",
+      "chroma_val_min": 24,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "crop_norm": [0.632, 0.04, 0.975, 0.96],
+      "target_size": [780, 1080],
+      "pivot": [0.50, 0.88],
+      "z_order": 25,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_torso_study",
+      "raw_relpath": "pose_01_study_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.0, 0.43],
+          [0.39, 0.43],
+          [0.44, 0.48],
+          [0.57, 0.48],
+          [0.64, 0.43],
+          [1.0, 0.43],
+          [1.0, 1.0],
+          [0.695, 1.0],
+          [0.655, 0.625],
+          [0.595, 0.620],
+          [0.515, 1.0],
+          [0.0, 1.0]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.50, 0.88],
+      "z_order": 20,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_scarf_study",
+      "raw_relpath": "pose_01_study_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.585, 0.595],
+          [0.665, 0.605],
+          [0.705, 1.0],
+          [0.505, 1.0],
+          [0.560, 0.665]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.615, 0.620],
+      "z_order": 28,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_head_study",
+      "raw_relpath": "pose_01_study_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.20, 0.0],
+          [0.78, 0.0],
+          [0.78, 0.435],
+          [0.63, 0.450],
+          [0.56, 0.515],
+          [0.44, 0.515],
+          [0.37, 0.455],
+          [0.20, 0.435]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.490, 0.475],
+      "z_order": 24,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_head_blink",
+      "raw_relpath": "pose_01_blink_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.20, 0.0],
+          [0.78, 0.0],
+          [0.78, 0.435],
+          [0.63, 0.450],
+          [0.56, 0.515],
+          [0.44, 0.515],
+          [0.37, 0.455],
+          [0.20, 0.435]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.490, 0.475],
+      "z_order": 24,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_head_anticipation",
+      "raw_relpath": "pose_01_anticipation_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.20, 0.0],
+          [0.78, 0.0],
+          [0.78, 0.435],
+          [0.63, 0.450],
+          [0.56, 0.515],
+          [0.44, 0.515],
+          [0.37, 0.455],
+          [0.20, 0.435]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.490, 0.475],
+      "z_order": 24,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_torso_turn",
+      "raw_relpath": "pose_04_wonder_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.0, 0.43],
+          [0.42, 0.43],
+          [0.48, 0.48],
+          [0.60, 0.48],
+          [0.66, 0.43],
+          [1.0, 0.43],
+          [1.0, 1.0],
+          [0.715, 1.0],
+          [0.675, 0.615],
+          [0.605, 0.610],
+          [0.545, 1.0],
+          [0.0, 1.0]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.50, 0.88],
+      "z_order": 20,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_scarf_turn",
+      "raw_relpath": "pose_04_wonder_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.595, 0.590],
+          [0.675, 0.600],
+          [0.715, 0.980],
+          [0.540, 0.980],
+          [0.575, 0.665]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.628, 0.610],
+      "z_order": 28,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_head_wonder",
+      "raw_relpath": "pose_04_wonder_raw.png",
+      "kind": "cutout",
+      "matte_mode": "hsv_chroma",
+      "chroma_hue_range": [45, 78],
+      "chroma_sat_min": 65,
+      "chroma_val_min": 55,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "polygons": [
+        [
+          [0.20, 0.0],
+          [0.78, 0.0],
+          [0.78, 0.435],
+          [0.64, 0.455],
+          [0.58, 0.515],
+          [0.45, 0.515],
+          [0.40, 0.450],
+          [0.20, 0.435]
+        ]
+      ],
+      "target_size": [920, 920],
+      "pivot": [0.515, 0.475],
+      "z_order": 24,
+      "validate_alpha": true
+    },
+    {
+      "id": "rig_head_turn_mid",
+      "raw_relpath": "char_astronomer_ref_sheet_raw.png",
+      "kind": "cutout",
+      "matte_mode": "border_flood",
+      "chroma_val_min": 24,
+      "softness_px": 1.0,
+      "decontaminate": true,
+      "decontaminate_radius": 4,
+      "crop_norm": [0.355, 0.04, 0.635, 0.96],
+      "polygons": [
+        [
+          [0.05, 0.0],
+          [0.95, 0.0],
+          [0.95, 0.43],
+          [0.72, 0.46],
+          [0.64, 0.51],
+          [0.42, 0.51],
+          [0.34, 0.45],
+          [0.05, 0.43]
+        ]
+      ],
+      "target_size": [580, 920],
+      "pivot": [0.54, 0.46],
+      "z_order": 24,
+      "validate_alpha": true
+    }
+  ]
+}

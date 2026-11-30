@@ -1,0 +1,547 @@
+{
+  "schema_version": "v0.2.2",
+  "film_id": "003_astronomer_discovery",
+  "prepared_root": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/assets/prepared",
+  "assets": [
+    {
+      "id": "bg_workshop_reaction",
+      "kind": "plate",
+      "raw_path": "bg_workshop_reaction_raw.png",
+      "prepared_path": "bg_workshop_reaction.png",
+      "raw_sha256": "5c99d2c60aeed206e7c68c927b94fee530d5b3e444478ba5afdbfa3d0bf2ba10",
+      "prep_sha256": "9fb5452b99f37586325a155146513772b340b27f721a9ad00a5b47c586fa71bf",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 5,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "bg_workshop_study",
+      "kind": "plate",
+      "raw_path": "bg_workshop_study_raw.png",
+      "prepared_path": "bg_workshop_study.png",
+      "raw_sha256": "aeebcf34c9819047e6fcb9ab3e0e85f0b105246420c107ea46b6e4c34e1d86f5",
+      "prep_sha256": "bb0fa4ba5184717e0ced46ce387587b04de1bcdce049474830f5c808f2c42a72",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 5,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_torso_study",
+      "kind": "cutout",
+      "raw_path": "pose_01_study_raw.png",
+      "prepared_path": "rig_torso_study.png",
+      "raw_sha256": "b909863785eeca6d636a4ebd1ab27b3afb2586c6707dcd6e80d39ffdf14aa8db",
+      "prep_sha256": "9c50d92d493c5a7324e0b1a3af8fa6223ba7acb037c1db35c426ecd563e4a058",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        34,
+        393,
+        770,
+        527
+      ],
+      "pivot": [
+        0.5,
+        0.88
+      ],
+      "z_order": 20,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_torso_turn",
+      "kind": "cutout",
+      "raw_path": "pose_04_wonder_raw.png",
+      "prepared_path": "rig_torso_turn.png",
+      "raw_sha256": "8e839ad04aa280891204a2683c6910e4481fead3ea71a824101a688228a50804",
+      "prep_sha256": "f26aa5c02c5942c50c72f8ec66ac6b4f9dc5165c027f43ecd49d377025b3bcb0",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        197,
+        393,
+        590,
+        482
+      ],
+      "pivot": [
+        0.5,
+        0.88
+      ],
+      "z_order": 20,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_head_anticipation",
+      "kind": "cutout",
+      "raw_path": "pose_01_anticipation_raw.png",
+      "prepared_path": "rig_head_anticipation.png",
+      "raw_sha256": "fe85e64d39aa11e6430bed76dda8fad00e7b4c221269b37e0e82bc2d92294227",
+      "prep_sha256": "9b0e046d0c0d6af4ee897485c657c66fc53cc66463205d7db805947fb3c862d3",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        247,
+        16,
+        412,
+        461
+      ],
+      "pivot": [
+        0.49,
+        0.475
+      ],
+      "z_order": 24,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_head_blink",
+      "kind": "cutout",
+      "raw_path": "pose_01_blink_raw.png",
+      "prepared_path": "rig_head_blink.png",
+      "raw_sha256": "10400db6fd28a927765d7b738e6cd2cd7c30e8fefd87c1f20b609ed8865df380",
+      "prep_sha256": "820b3fd206d66ee750581d9efaae679fe380f64875a3bd6ed47c6a9239f3b3fe",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        247,
+        16,
+        412,
+        461
+      ],
+      "pivot": [
+        0.49,
+        0.475
+      ],
+      "z_order": 24,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_head_study",
+      "kind": "cutout",
+      "raw_path": "pose_01_study_raw.png",
+      "prepared_path": "rig_head_study.png",
+      "raw_sha256": "b909863785eeca6d636a4ebd1ab27b3afb2586c6707dcd6e80d39ffdf14aa8db",
+      "prep_sha256": "634355c3a2aff25e61346980516c28f07e8dbf985b8bac71710558f1cf15ad24",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        247,
+        16,
+        412,
+        461
+      ],
+      "pivot": [
+        0.49,
+        0.475
+      ],
+      "z_order": 24,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_head_turn_mid",
+      "kind": "cutout",
+      "raw_path": "char_astronomer_ref_sheet_raw.png",
+      "prepared_path": "rig_head_turn_mid.png",
+      "raw_sha256": "1f6c76b0dda3aa97bbfa976389a24ca6082449a66930977c19f16f5273fba4e8",
+      "prep_sha256": "693b03dc5c8fc53b314c626fb2c646f61c81ab0213b5d909443a6be42b966d34",
+      "width": 580,
+      "height": 920,
+      "crop_box": [
+        82,
+        42,
+        473,
+        431
+      ],
+      "pivot": [
+        0.54,
+        0.46
+      ],
+      "z_order": 24,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "border_flood",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_head_wonder",
+      "kind": "cutout",
+      "raw_path": "pose_04_wonder_raw.png",
+      "prepared_path": "rig_head_wonder.png",
+      "raw_sha256": "8e839ad04aa280891204a2683c6910e4481fead3ea71a824101a688228a50804",
+      "prep_sha256": "44c49279fb5464dde288dd39e010d5af762d54700b3cd9a2e6bfa5ea2785ff99",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        251,
+        53,
+        417,
+        424
+      ],
+      "pivot": [
+        0.515,
+        0.475
+      ],
+      "z_order": 24,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_01_anticipation",
+      "kind": "cutout",
+      "raw_path": "pose_01_anticipation_raw.png",
+      "prepared_path": "pose_01_anticipation.png",
+      "raw_sha256": "fe85e64d39aa11e6430bed76dda8fad00e7b4c221269b37e0e82bc2d92294227",
+      "prep_sha256": "7c247c7e4caa5568131584a50a222c2caa74402af161c8d4d219fd9ae38006c2",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        34,
+        16,
+        770,
+        904
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_01_blink",
+      "kind": "cutout",
+      "raw_path": "pose_01_blink_raw.png",
+      "prepared_path": "pose_01_blink.png",
+      "raw_sha256": "10400db6fd28a927765d7b738e6cd2cd7c30e8fefd87c1f20b609ed8865df380",
+      "prep_sha256": "ca2d559a4c5458df6ca425ef62e9b17db3ea253f43b3884ee3e8487517013f9c",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        34,
+        16,
+        770,
+        904
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_01_study",
+      "kind": "cutout",
+      "raw_path": "pose_01_study_raw.png",
+      "prepared_path": "pose_01_study.png",
+      "raw_sha256": "b909863785eeca6d636a4ebd1ab27b3afb2586c6707dcd6e80d39ffdf14aa8db",
+      "prep_sha256": "979e81f97818c3cb793960d28b15d0710913e881399a9fa9a82aec6de48f4a1a",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        34,
+        16,
+        770,
+        904
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_02_turn_mid",
+      "kind": "cutout",
+      "raw_path": "char_astronomer_ref_sheet_raw.png",
+      "prepared_path": "pose_02_turn_mid.png",
+      "raw_sha256": "1f6c76b0dda3aa97bbfa976389a24ca6082449a66930977c19f16f5273fba4e8",
+      "prep_sha256": "dce89bc2b3309c44d30e60d86d1229b2569def115f786d6688bb7357df255085",
+      "width": 580,
+      "height": 920,
+      "crop_box": [
+        11,
+        42,
+        561,
+        846
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "border_flood",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_03_turn_wonder",
+      "kind": "cutout",
+      "raw_path": "pose_04_wonder_raw.png",
+      "prepared_path": "pose_03_turn_wonder.png",
+      "raw_sha256": "8e839ad04aa280891204a2683c6910e4481fead3ea71a824101a688228a50804",
+      "prep_sha256": "6630bb616aaf2d753dd48be132ef71d91e4ba8cb9b1df7b0f17172652745fb1f",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        197,
+        53,
+        590,
+        822
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_04_reaction_closeup",
+      "kind": "cutout",
+      "raw_path": "char_astronomer_ref_sheet_raw.png",
+      "prepared_path": "pose_04_reaction_closeup.png",
+      "raw_sha256": "1f6c76b0dda3aa97bbfa976389a24ca6082449a66930977c19f16f5273fba4e8",
+      "prep_sha256": "c880c2aa050a9f647683e447b5b607b08fea531632e6fc03ab81cdfddf253b22",
+      "width": 780,
+      "height": 1080,
+      "crop_box": [
+        6,
+        34,
+        757,
+        1018
+      ],
+      "pivot": [
+        0.5,
+        0.88
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "border_flood",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_scarf_study",
+      "kind": "cutout",
+      "raw_path": "pose_01_study_raw.png",
+      "prepared_path": "rig_scarf_study.png",
+      "raw_sha256": "b909863785eeca6d636a4ebd1ab27b3afb2586c6707dcd6e80d39ffdf14aa8db",
+      "prep_sha256": "eab0e9d7f1f6d2fcfaec2acac3e8207df6abcaa4921b17195258c6727125200f",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        462,
+        545,
+        190,
+        375
+      ],
+      "pivot": [
+        0.615,
+        0.62
+      ],
+      "z_order": 28,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "rig_scarf_turn",
+      "kind": "cutout",
+      "raw_path": "pose_04_wonder_raw.png",
+      "prepared_path": "rig_scarf_turn.png",
+      "raw_sha256": "8e839ad04aa280891204a2683c6910e4481fead3ea71a824101a688228a50804",
+      "prep_sha256": "47907cbdd4507f7076d492cbb06c4eb0771dbcbd67ebc45414480a5d1df9fc16",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        498,
+        540,
+        157,
+        335
+      ],
+      "pivot": [
+        0.628,
+        0.61
+      ],
+      "z_order": 28,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "fg_study_desk",
+      "kind": "cutout",
+      "raw_path": "bg_workshop_study_raw.png",
+      "prepared_path": "fg_study_desk.png",
+      "raw_sha256": "aeebcf34c9819047e6fcb9ab3e0e85f0b105246420c107ea46b6e4c34e1d86f5",
+      "prep_sha256": "112680661a98e4568459a500c4032952f79f5340afca097c4197041ec7ade93e",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        1220,
+        1080,
+        700
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 50,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "polygon",
+      "alpha_valid": true
+    }
+  ]
+}

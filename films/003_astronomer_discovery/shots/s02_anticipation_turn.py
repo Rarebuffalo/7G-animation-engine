@@ -1,0 +1,240 @@
+"""Shot 2: Anticipation & Turn (1.5–3.5s / 48f) — supports Approach A (pose_sub) vs Approach B (cutout_rig)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import numpy as np
+
+from core.compositor import over_premult
+from core.context import RenderContext
+from core.shot import Shot as BaseShot
+from renderers.python2d import ease_in_out_cubic, load_rgba_asset, load_srgb_plate
+from renderers.python2d.rig import (
+    RigDrawing,
+    RigNode,
+    render_rig_to_frame,
+    select_pose_by_frame,
+    warp_sprite_to_roi,
+)
+from style_packs.cel import CEL_NOCTURNAL_WARM_COOL
+
+from shots._common import (
+    apply_warm_side_glow_and_dust,
+    assets_prepared_dir,
+    crop_zoom_plate,
+    grade_character_layer_rgba,
+    make_dust_specs,
+    paint_character_wall_shadow,
+)
+
+
+class Shot(BaseShot):
+    def __init__(self) -> None:
+        self._style = CEL_NOCTURNAL_WARM_COOL
+        self._params: dict[str, Any] = {}
+        self._bg_plate: np.ndarray | None = None
+        self._fg_desk: np.ndarray | None = None
+        # Approach A full poses
+        self._poses: dict[str, np.ndarray] = {}
+        # Approach B modular cut-out rig parts
+        self._rig_parts: dict[str, np.ndarray] = {}
+        self._dust_specs: tuple[tuple[float, float, float, float, float], ...] = ()
+
+    def setup(self, ctx: RenderContext, params: dict[str, Any]) -> None:
+        self._params = params
+        pdir = assets_prepared_dir()
+        self._bg_plate = ctx.cache.get_or_build(
+            "s02_bg_study", lambda: load_srgb_plate(pdir / "bg_workshop_study.png", (ctx.width, ctx.height)), compact_f16=False
+        )
+        self._fg_desk = ctx.cache.get_or_build(
+            "s02_fg_desk", lambda: load_rgba_asset(pdir / "fg_study_desk.png", (ctx.width, ctx.height)), compact_f16=True
+        )
+        sz_920 = (max(64, int(round(920 * ctx.scale))), max(64, int(round(920 * ctx.scale))))
+        sz_mid = (max(64, int(round(580 * ctx.scale))), max(64, int(round(920 * ctx.scale))))
+
+        self._poses = {
+            "study": ctx.cache.get_or_build("s02_pose_study", lambda: load_rgba_asset(pdir / "pose_01_study.png", sz_920), compact_f16=True),
+            "anticipation": ctx.cache.get_or_build("s02_pose_ant", lambda: load_rgba_asset(pdir / "pose_01_anticipation.png", sz_920), compact_f16=True),
+            "turn_mid": ctx.cache.get_or_build("s02_pose_mid", lambda: load_rgba_asset(pdir / "pose_02_turn_mid.png", sz_mid), compact_f16=True),
+            "turn_wonder": ctx.cache.get_or_build("s02_pose_wonder", lambda: load_rgba_asset(pdir / "pose_03_turn_wonder.png", sz_920), compact_f16=True),
+        }
+        self._rig_parts = {
+            "torso_study": ctx.cache.get_or_build("s02_rig_ts", lambda: load_rgba_asset(pdir / "rig_torso_study.png", sz_920), compact_f16=True),
+            "scarf_study": ctx.cache.get_or_build("s02_rig_ss", lambda: load_rgba_asset(pdir / "rig_scarf_study.png", sz_920), compact_f16=True),
+            "head_study": ctx.cache.get_or_build("s02_rig_hs", lambda: load_rgba_asset(pdir / "rig_head_study.png", sz_920), compact_f16=True),
+            "head_ant": ctx.cache.get_or_build("s02_rig_ha", lambda: load_rgba_asset(pdir / "rig_head_anticipation.png", sz_920), compact_f16=True),
+            "torso_turn": ctx.cache.get_or_build("s02_rig_tt", lambda: load_rgba_asset(pdir / "rig_torso_turn.png", sz_920), compact_f16=True),
+            "scarf_turn": ctx.cache.get_or_build("s02_rig_st", lambda: load_rgba_asset(pdir / "rig_scarf_turn.png", sz_920), compact_f16=True),
+            "head_mid": ctx.cache.get_or_build("s02_rig_hm", lambda: load_rgba_asset(pdir / "rig_head_turn_mid.png", sz_mid), compact_f16=True),
+            "head_wonder": ctx.cache.get_or_build("s02_rig_hw", lambda: load_rgba_asset(pdir / "rig_head_wonder.png", sz_920), compact_f16=True),
+        }
+        self._dust_specs = make_dust_specs(ctx, count=28, tag="s02")
+
+    def frame(self, local_frame: int, ctx: RenderContext) -> np.ndarray:
+        assert self._bg_plate is not None and self._fg_desk is not None
+        st = self._style
+        t_cam = ctx.time_sec(local_frame)
+        progress = ease_in_out_cubic(local_frame / max(1.0, float(ctx.shot_frames - 1)))
+
+        zoom_start = float(self._params.get("zoom_start", 1.0))
+        zoom_end = float(self._params.get("zoom_end", 1.045))
+        zoom = zoom_start + (zoom_end - zoom_start) * progress
+        focus_u = 0.44 + 0.14 * progress
+        focus_v = 0.42 - 0.04 * progress
+
+        frame_rgb, ox, oy, cw, ch = crop_zoom_plate(
+            self._bg_plate, ctx.width, ctx.height, zoom, focus_u=focus_u, focus_v=focus_v
+        )
+        fg_desk, _, _, _, _ = crop_zoom_plate(
+            self._fg_desk, ctx.width, ctx.height, zoom, focus_u=focus_u, focus_v=focus_v
+        )
+
+        # Warm golden glow rising from off-screen right starting around f8
+        glow_start = float(self._params.get("golden_glow_start_frame", 8))
+        glow_t = ease_in_out_cubic(np.clip((local_frame - glow_start) / 28.0, 0.0, 1.0))
+        glow_flicker = 0.94 + 0.08 * math.sin(t_cam * 6.5)
+        right_glow = float(glow_t * 0.62 * glow_flicker)
+
+        # Exposure timing: hold on twos, except rapid turn breakdown (f14..f26) on ones for crisp arc!
+        if 14 <= local_frame <= 26:
+            draw_f = local_frame
+        else:
+            draw_f = st.draw_index(local_frame, role="prop")
+
+        # Anticipation dip -> curved upward arc -> settle into wonder
+        # f0-5: calm; f6-15: eye flick right + down-left dip; f16-23: turn_mid arc; f24-47: turn_wonder settle
+        if draw_f < 6:
+            dx_px, dy_px, torso_deg = 0.0, 0.0, 0.0
+        elif draw_f < 16:
+            u = ease_in_out_cubic((draw_f - 6) / 9.0)
+            dx_px = -8.0 * ctx.scale * math.sin(u * math.pi * 0.85)
+            dy_px = 11.0 * ctx.scale * math.sin(u * math.pi * 0.85)
+            torso_deg = -2.2 * math.sin(u * math.pi * 0.85)
+        elif draw_f < 24:
+            u = ease_in_out_cubic((draw_f - 16) / 7.0)
+            dx_px = (-6.0 + 18.0 * u) * ctx.scale
+            dy_px = (-7.0 * math.sin(u * math.pi)) * ctx.scale
+            torso_deg = -1.5 + 3.8 * u
+        else:
+            u = ease_in_out_cubic(min(1.0, (draw_f - 24) / 14.0))
+            overshoot = math.sin(u * math.pi) * (1.0 - u)
+            dx_px = (12.0 - 4.0 * u) * ctx.scale
+            dy_px = (-3.0 * overshoot + 1.8 * math.sin(t_cam * 2.4)) * ctx.scale
+            torso_deg = 2.0 * (1.0 - u) + 1.4 * overshoot
+
+        pose_id = select_pose_by_frame(draw_f, [(0, "study"), (6, "anticipation"), (16, "turn_mid"), (24, "turn_wonder")])
+        technique = str(self._params.get("technique", "hybrid_rig_sub"))
+
+        cam_sx = ctx.width / float(cw)
+        cam_sy = ctx.height / float(ch)
+        root_scale = 0.5 * (cam_sx + cam_sy) * 1.04
+        root_x = (ctx.width * 0.50 - ox) * cam_sx + dx_px
+        root_y = (ctx.height * 0.688 - oy) * cam_sy + dy_px
+
+        frame_rgb = paint_character_wall_shadow(
+            frame_rgb, cx=root_x + 14.0 * ctx.scale, cy=root_y - 240.0 * ctx.scale,
+            rx=260.0 * ctx.scale, ry=340.0 * ctx.scale, opacity=0.38,
+        )
+
+        blank_b = np.zeros((ctx.height, ctx.width, 3), dtype=np.float32)
+        white_b = np.ones((ctx.height, ctx.width, 3), dtype=np.float32)
+
+        if technique == "pose_sub":
+            sprite = self._poses[pose_id]
+            scale_mul = 0.86 if pose_id == "turn_mid" else 1.0
+            y_off = 18.0 * ctx.scale if pose_id == "turn_mid" else 0.0
+            rgb_b = warp_sprite_to_roi(
+                blank_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=(0.50, 0.90),
+                scale_xy=(root_scale * scale_mul, root_scale * scale_mul), angle_deg=torso_deg,
+            )
+            rgb_w = warp_sprite_to_roi(
+                white_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=(0.50, 0.90),
+                scale_xy=(root_scale * scale_mul, root_scale * scale_mul), angle_deg=torso_deg,
+            )
+        else:
+            # Approach B (cutout_rig / hybrid_rig_sub): FK parent-child torso -> head_swap + lagging scarf follow-through,
+            # while seamless full mid-turn drawing (`pose_02_turn_mid`) bridges the perspective turn arc cleanly!
+            scarf_lag_deg = -3.8 * math.sin(np.clip((draw_f - 15) / 14.0, 0.0, 1.0) * math.pi) if draw_f >= 15 else 0.9 * math.sin(draw_f * 0.22)
+            head_lead_deg = 2.4 * math.sin(np.clip((draw_f - 14) / 12.0, 0.0, 1.0) * math.pi)
+
+            if pose_id == "turn_mid":
+                mid_sprite = self._poses["turn_mid"]
+                rgb_b = warp_sprite_to_roi(
+                    blank_b, mid_sprite, center_xy=(root_x, root_y + 18.0 * ctx.scale), pivot_norm=(0.50, 0.90),
+                    scale_xy=(root_scale * 0.86, root_scale * 0.86), angle_deg=torso_deg + head_lead_deg * 0.5,
+                )
+                rgb_w = warp_sprite_to_roi(
+                    white_b, mid_sprite, center_xy=(root_x, root_y + 18.0 * ctx.scale), pivot_norm=(0.50, 0.90),
+                    scale_xy=(root_scale * 0.86, root_scale * 0.86), angle_deg=torso_deg + head_lead_deg * 0.5,
+                )
+            else:
+                if pose_id in ("study", "anticipation"):
+                    torso_drw = RigDrawing(self._rig_parts["torso_study"], pivot_norm=(0.50, 0.88))
+                    scarf_drw = RigDrawing(self._rig_parts["scarf_study"], pivot_norm=(0.615, 0.620))
+                    neck_anchor = (0.490, 0.475)
+                    scarf_anchor = (0.615, 0.620)
+                    head_drw_id = "anticipation" if pose_id == "anticipation" else "study"
+                else:
+                    torso_drw = RigDrawing(self._rig_parts["torso_turn"], pivot_norm=(0.50, 0.88))
+                    scarf_drw = RigDrawing(self._rig_parts["scarf_turn"], pivot_norm=(0.628, 0.610))
+                    neck_anchor = (0.515, 0.475)
+                    scarf_anchor = (0.628, 0.610)
+                    head_drw_id = "turn_wonder"
+
+                head_map = {
+                    "study": RigDrawing(self._rig_parts["head_study"], pivot_norm=(0.490, 0.475)),
+                    "anticipation": RigDrawing(self._rig_parts["head_ant"], pivot_norm=(0.490, 0.475)),
+                    "turn_wonder": RigDrawing(self._rig_parts["head_wonder"], pivot_norm=(0.515, 0.475)),
+                }
+
+                nodes = [
+                    RigNode(
+                        name="torso",
+                        parent=None,
+                        angle_deg=torso_deg,
+                        z_order=10,
+                        drawing_id="active",
+                        drawings={"active": torso_drw},
+                    ),
+                    RigNode(
+                        name="head",
+                        parent="torso",
+                        anchor_in_parent_norm=neck_anchor,
+                        angle_deg=head_lead_deg,
+                        z_order=20,
+                        drawing_id=head_drw_id,
+                        drawings=head_map,
+                    ),
+                    RigNode(
+                        name="scarf_tail",
+                        parent="torso",
+                        anchor_in_parent_norm=scarf_anchor,
+                        angle_deg=scarf_lag_deg,
+                        z_order=30,
+                        drawing_id="active",
+                        drawings={"active": scarf_drw},
+                    ),
+                ]
+                rgb_b = render_rig_to_frame(blank_b, nodes, root_pos_px=(root_x, root_y - 12.0 * ctx.scale), root_scale=root_scale)
+                rgb_w = render_rig_to_frame(white_b, nodes, root_pos_px=(root_x, root_y - 12.0 * ctx.scale), root_scale=root_scale)
+
+        char_alpha = np.clip(1.0 - (rgb_w[..., 0] - rgb_b[..., 0]), 0.0, 1.0)
+        char_rgba = np.dstack([rgb_b, char_alpha]).astype(np.float32)
+        char_rgba = grade_character_layer_rgba(
+            char_rgba,
+            scale=ctx.scale,
+            cool_rim_strength=0.20,
+            warm_rim_strength=float(glow_t * 0.44),
+            warm_wash_strength=float(glow_t * 0.42),
+        )
+
+        frame_rgb = over_premult(frame_rgb, char_rgba)
+        frame_rgb = over_premult(frame_rgb, fg_desk)
+        frame_rgb = apply_warm_side_glow_and_dust(
+            frame_rgb, ctx, st, self._dust_specs, t_cam,
+            left_candle_intensity=0.20 * (1.0 - 0.35 * glow_t),
+            right_golden_intensity=right_glow,
+        )
+        return st.finish(frame_rgb, local_frame, ctx)
