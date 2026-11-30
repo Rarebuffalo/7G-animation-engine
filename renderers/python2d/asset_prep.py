@@ -249,6 +249,46 @@ def extract_polygon_or_arch_cutout_rgba(
     return np.dstack([out_rgb, alpha_u8])
 
 
+def extend_polygon_background_rgb(
+    rgb_u8: np.ndarray,
+    *,
+    polygons: tuple[tuple[tuple[float, float], ...], ...] = (),
+    erode_px: int = 2,
+) -> np.ndarray:
+    """Keep interior pixels inside `polygons` and extend nearest interior color outward for parallax safety."""
+    h, w = rgb_u8.shape[:2]
+    mask = np.zeros((h, w), dtype=np.uint8)
+    for poly in polygons:
+        if len(poly) >= 3:
+            pts = np.array([(int(round(px * w)), int(round(py * h))) for px, py in poly], dtype=np.int32)
+            cv2.fillPoly(mask, [pts], 255)
+    if erode_px > 0:
+        k = max(3, int(erode_px) * 2 + 1)
+        mask = cv2.erode(mask, np.ones((k, k), dtype=np.uint8), iterations=1)
+    if not np.any(mask > 0) or np.all(mask > 0):
+        return rgb_u8.copy()
+
+    # distanceTransform computes distance to nearest zero pixel; invert so exterior gets nearest interior label
+    inv_binary = (mask == 0).astype(np.uint8)
+    _, labels = cv2.distanceTransformWithLabels(
+        inv_binary, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL
+    )
+    valid_yx = np.argwhere(mask > 0)
+    # Map label IDs (1..N in raster order of mask > 0 pixels) back to source coordinates
+    # Note: OpenCV DIST_LABEL_PIXEL labels zero-pixels sequentially 1..N; guard safely with flat lookup.
+    ys, xs = valid_yx[:, 0], valid_yx[:, 1]
+    n_valid = len(ys)
+    out = rgb_u8.copy()
+    ext_mask = mask == 0
+    lbl_ext = np.clip(labels[ext_mask] - 1, 0, max(0, n_valid - 1))
+    if n_valid > 0:
+        out[ext_mask] = rgb_u8[ys[lbl_ext], xs[lbl_ext]]
+        # Lightly soften only the extended exterior zone so stone-edge color transitions stay smooth
+        blurred = cv2.GaussianBlur(out, (0, 0), sigmaX=4.0)
+        out[ext_mask] = blurred[ext_mask]
+    return out
+
+
 def apply_overscan_padding(
     rgba_u8: np.ndarray,
     overscan_px: tuple[int, int, int, int],
@@ -389,6 +429,13 @@ def prepare_asset(
             decontaminate=spec.decontaminate,
             decontaminate_radius=spec.decontaminate_radius,
         )
+    elif spec.matte_mode == "polygon_extend":
+        ext_rgb = extend_polygon_background_rgb(
+            arr[..., :3],
+            polygons=spec.polygons,
+            erode_px=max(1, int(spec.decontaminate_radius)),
+        )
+        arr = np.dstack([ext_rgb, np.full(ext_rgb.shape[:2], 255, dtype=np.uint8)])
     elif spec.matte_mode == "none":
         arr[..., 3] = 255
     elif spec.matte_mode != "existing_alpha":

@@ -191,3 +191,39 @@ class ProcessTreeMonitor:
             min_system_avail_mb=avail_mb,
             peak_swap_used_mb=round(self._peak_swap_used_mb, 2),
         )
+
+
+def sample_cpu_temp_c() -> float | None:
+    """Read current CPU package/Tctl temperature in Celsius from Linux sysfs, or None if unavailable."""
+    hwmon_root = Path("/sys/class/hwmon")
+    preferred_names = ("k10temp", "zenpower", "coretemp", "acpitz")
+    candidates: list[tuple[int, Path]] = []
+    if hwmon_root.exists():
+        for entry in sorted(hwmon_root.iterdir()):
+            try:
+                name = (entry / "name").read_text(encoding="utf-8", errors="ignore").strip().lower()
+            except OSError:
+                continue
+            prio = preferred_names.index(name) if name in preferred_names else len(preferred_names)
+            for tfile in sorted(entry.glob("temp*_input")):
+                candidates.append((prio, tfile))
+    for _, tfile in sorted(candidates, key=lambda item: item[0]):
+        try:
+            raw = int(tfile.read_text(encoding="utf-8", errors="ignore").strip())
+            temp_c = raw / 1000.0 if raw > 1000 else float(raw)
+            if 5.0 <= temp_c <= 130.0:
+                return round(temp_c, 1)
+        except (OSError, ValueError):
+            continue
+
+    tz_root = Path("/sys/class/thermal")
+    if tz_root.exists():
+        for tz in sorted(tz_root.glob("thermal_zone*")):
+            try:
+                raw = int((tz / "temp").read_text(encoding="utf-8", errors="ignore").strip())
+                temp_c = raw / 1000.0 if raw > 1000 else float(raw)
+                if 5.0 <= temp_c <= 130.0:
+                    return round(temp_c, 1)
+            except (OSError, ValueError):
+                continue
+    return None

@@ -100,7 +100,7 @@ def test_s02_single_plate_hybrid_fallback_uses_procedural_sky(tmp_path: Path) ->
     assert frame.shape == (640, 360, 3) and frame.dtype == np.float32 and np.all(np.isfinite(frame))
 
 
-def test_taste_template_and_observatory_prep_specs_valid_and_awaiting_raw() -> None:
+def test_taste_template_and_observatory_prep_specs_valid_and_awaiting_raw(tmp_path: Path) -> None:
     template = json.loads((REPO_ROOT / "workflows" / "7g-taste" / "art_direction_template.json").read_text(encoding="utf-8"))
     assert template["schema_version"] == "7g-taste/v0.1"
     assert set(template["dials"]) >= {
@@ -113,12 +113,16 @@ def test_taste_template_and_observatory_prep_specs_valid_and_awaiting_raw() -> N
     assert prep_specs["assets"][0]["id"] == "mid_observatory_workshop"
     assert prep_specs["assets"][0]["matte_mode"] == "arch"
 
-    # When no user Gemini raw/prepared image exists, compare_s02_hybrid exits cleanly with code 2 (asset checkpoint)
-    mid_prepared = REPO_ROOT / "films" / "002_forgotten_observatory" / "assets" / "prepared" / "mid_observatory_workshop.png"
-    if not mid_prepared.exists():
-        proc = subprocess.run([sys.executable, "tools/compare_s02_hybrid.py"], capture_output=True, text=True)
-        assert proc.returncode == 2
-        assert "MISSING_HYBRID_ASSET" in proc.stdout
+    # Missing hybrid asset dir causes compare_s02_hybrid to exit cleanly with code 2 (asset checkpoint)
+    empty_prep = tmp_path / "empty_prepared"
+    empty_prep.mkdir()
+    proc = subprocess.run(
+        [sys.executable, "tools/compare_s02_hybrid.py", "--prepared-dir", str(empty_prep)],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 2
+    assert "MISSING_HYBRID_ASSET" in proc.stdout
 
 
 def test_pose_cache_bypass_for_non_reusable_workloads(tmp_path: Path) -> None:

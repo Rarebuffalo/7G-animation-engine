@@ -1,0 +1,157 @@
+{
+  "schema_version": "v0.2.2",
+  "film_id": "002_forgotten_observatory",
+  "prepared_root": "/home/Krishna-Singh/7g-animation-engine/films/002_forgotten_observatory/assets/prepared",
+  "assets": [
+    {
+      "id": "bg_sky_moon",
+      "kind": "plate",
+      "raw_path": "workshop_interior_raw.png",
+      "prepared_path": "bg_sky_moon.png",
+      "raw_sha256": "f909a5d0a66e23e6406361ccd14c4435c8e1512e7f98cb4257efde9b8c634585",
+      "prep_sha256": "83187eacc247e6c1bf73addeeaaf32e0f6f5f32d59551a48dadcea27eaccf351",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 5,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": true,
+      "matte_mode": "polygon_extend",
+      "alpha_valid": true
+    },
+    {
+      "id": "bg_observatory_plate",
+      "kind": "plate",
+      "raw_path": "workshop_interior_raw.png",
+      "prepared_path": "bg_observatory_plate.png",
+      "raw_sha256": "f909a5d0a66e23e6406361ccd14c4435c8e1512e7f98cb4257efde9b8c634585",
+      "prep_sha256": "a8d3aaf0c5c92d05e775b682683a056da6a68616ba7b7bb82bdfaab593bbc29f",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 10,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": true,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "brass_gouache_tex",
+      "kind": "plate",
+      "raw_path": "brass_gouache_raw.png",
+      "prepared_path": "brass_gouache_tex.png",
+      "raw_sha256": "fab254c0548ed840088b024ccc184a89efeb5c4a9c1762818c29a1be0ac83e7a",
+      "prep_sha256": "287a37a470b9aeecc32acb2b27b18f54848135edcc6a7e0e2ad2f36dfa7d2ed8",
+      "width": 512,
+      "height": 512,
+      "crop_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 15,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "mid_observatory_workshop_poly",
+      "kind": "cutout",
+      "raw_path": "workshop_interior_raw.png",
+      "prepared_path": "mid_observatory_workshop_poly.png",
+      "raw_sha256": "f909a5d0a66e23e6406361ccd14c4435c8e1512e7f98cb4257efde9b8c634585",
+      "prep_sha256": "3bf066b1beeb4ef81bd5e45c9f0cfb835384c8b619a8f6a463bebf20494d565b",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 20,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": true,
+      "matte_mode": "polygon",
+      "alpha_valid": true
+    },
+    {
+      "id": "lantern_gouache",
+      "kind": "cutout",
+      "raw_path": "lantern_gouache_raw.png",
+      "prepared_path": "lantern_gouache.png",
+      "raw_sha256": "6adc414768c4fd360b5300eb27d3c338efb2c5f513d5907b8c4d04a222246ccc",
+      "prep_sha256": "7fa6d897a5a11e1fb58a2d62b09cc8806f66af8b8f1f1f48e525786e1a7a95ef",
+      "width": 320,
+      "height": 426,
+      "crop_box": [
+        69,
+        29,
+        178,
+        355
+      ],
+      "pivot": [
+        0.5,
+        0.88
+      ],
+      "z_order": 35,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    }
+  ]
+}

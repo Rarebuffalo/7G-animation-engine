@@ -25,7 +25,16 @@ Read this concise index first to locate only the specifications needed for the c
 - `films/001_midnight_astrolabe/` — `5s` (`120f`) single-shot nocturnal observatory benchmark.
 - `films/002_forgotten_observatory/` — `15s` (`360f`, 4 shots) multi-shot hybrid-ready observatory study (`shots/observatory_props.py` reusable mechanical props).
 
-## 4. Hardware Constraints & Laptop Execution Profile (`core/execution.py`)
+## 4. Automated Artwork Production & Asset Workflow (Antigravity + 7G)
+- **Authorized Artwork Generation (`image-generator`):** Within Antigravity, coding agents invoke the built-in `image-generator` subagent directly (no manual app switching, no extra API keys or credential extraction) to generate original backgrounds, character sheets, pose/expression packs, props, and gouache material textures, or to edit reference artwork. *(Verified local fallback: `gemini-api` CLI and plugin accounts are not configured in this environment; if `image-generator` is unavailable, place user-supplied PNG/JPG files in `films/<id>/assets/raw/`.)*
+- **Automated Local Intake & Prep (`tools/prepare_assets.py`):**
+  1. Save raw source artwork unchanged (preserving ICC profile) inside `films/<id>/assets/raw/`.
+  2. Declare `prep_specs*.json` (`kind`: `plate` | `cutout`, `matte_mode`: `none` | `existing_alpha` | `hsv_chroma` | `polygon` | `polygon_extend` | `arch`, `decontaminate`, `target_size`, `pivot`, `z_order`).
+  3. Run `uv run python tools/prepare_assets.py <film_id> --spec <spec_json>` to normalize ICC->sRGB, extract/decontaminate mattes, resize in linear premultiplied space, validate alpha, and write SHA-256 provenance into `assets/asset_manifest.json`.
+  4. Reference prepared outputs declaratively in shots/params and evaluate with `workflows/7g-taste/README.md` (`art_direction.json`, max 2 correction rounds).
+
+## 5. Hardware Constraints & Laptop Execution Profile (`core/execution.py`)
 - **Host:** `AMD Ryzen 5 5500U` (`6C/12T`), `~14 GiB` RAM (`~5 GiB` typically free), `AMD Radeon Renoir` (`512 MiB` VRAM carveout), Arch Linux.
 - **Default Execution Profile:** `--exec-profile laptop` (`workers=1`, `memory_target_mb=2560 MiB` advisory, cooperative `nice=5`, `SIGINT/SIGTERM` safe cancellation, atomic shot resumption, `cv2.setNumThreads(1)`). Never degrade quality/FPS/resolution to chase speed.
-- **Current Production Limits:** Hybrid Shot 2 awaits user-supplied Gemini plates ([Shot 2 Instructions](../films/002_forgotten_observatory/HYBRID_ASSET_INSTRUCTIONS.md)); cut-out character rigs & optional light-3D backends are planned ([V0.2.3 Research](../docs/research/GOLDEN_LINE_AND_WORLD_TASTE_V023.md)), not yet built.
+- **Thermal & Memory Telemetry (`core/telemetry.py`):** `ProcessTreeMonitor` tracks aggregate PSS/RSS and `sample_cpu_temp_c()` samples Linux sysfs (`k10temp`/thermal zones).
+- **Current Production Status:** Shot 2 hybrid comparison complete (`films/002_forgotten_observatory/review/hybrid_comparison/`); *Astronomer Discovery* character assets planned in [`CHARACTER_ASSET_GENERATION_PLAN_V024.md`](../docs/research/CHARACTER_ASSET_GENERATION_PLAN_V024.md) pending human approval.

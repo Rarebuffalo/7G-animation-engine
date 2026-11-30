@@ -569,3 +569,363 @@ def draw_workshop_lantern_cel(
     full_rgba = np.zeros((h, w, 4), dtype=f32)
     full_rgba[ry0 : ry0 + bh, rx0 : rx0 + bw] = roi_rgba
     return full_rgba, full_rgba[..., 3]
+
+
+def _sample_rotated_gouache_brass(
+    tex_lin: np.ndarray,
+    bw: int,
+    bh: int,
+    cx_local: float,
+    cy_local: float,
+    angle_rad: float,
+    tint_mul: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> np.ndarray:
+    """Rotate and sample a seamless gouache brass painting inside a component ROI."""
+    th, tw = tex_lin.shape[:2]
+    scale = max(bw / float(tw), bh / float(th)) * 1.15
+    M = cv2.getRotationMatrix2D((tw * 0.5, th * 0.5), -math.degrees(angle_rad), scale)
+    M[0, 2] += cx_local - tw * 0.5
+    M[1, 2] += cy_local - th * 0.5
+    sampled = cv2.warpAffine(
+        tex_lin,
+        M,
+        (bw, bh),
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_REFLECT_101,
+    )
+    mul = np.asarray(tint_mul, dtype=f32)[None, None, :]
+    return np.clip(sampled * mul, 0.0, 1.0).astype(f32)
+
+
+def _apply_gouache_metal_shading(
+    layer_rgba: np.ndarray,
+    gouache_patch: np.ndarray,
+    *,
+    cx_local: float,
+    cy_local: float,
+    radius_px: float,
+    light_dir_xy: tuple[float, float] = (0.65, -0.75),
+    warm_dir_xy: tuple[float, float] = (-0.85, 0.45),
+    rim_cool_hex: str = "#9eb8eb",
+    rim_warm_hex: str = "#ffb85c",
+    scale: float = 1.0,
+) -> np.ndarray:
+    """Blend gouache brushstrokes onto cel brass layer with smooth directional + warm bounce shading."""
+    bh, bw = layer_rgba.shape[:2]
+    alpha = layer_rgba[..., 3:4]
+    if not np.any(alpha > 1e-4):
+        return layer_rgba
+
+    safe_a = np.maximum(alpha, f32(1e-5))
+    straight_rgb = np.where(alpha > 1e-4, layer_rgba[..., :3] / safe_a, 0.0)
+    # Extract cel ink darkness (near 0 on ink contours, ~1 on lit brass faces) so gouache preserves ink edges
+    lum = straight_rgb[..., 0] * 0.2126 + straight_rgb[..., 1] * 0.7152 + straight_rgb[..., 2] * 0.0722
+    ink_mask = np.clip((lum - 0.045) / 0.14, 0.0, 1.0)[..., None]
+
+    # Normalize gouache swatch around mid-brightness and apply rich painted variation
+    g_lum = np.maximum(0.06, float(gouache_patch.mean()))
+    g_norm = gouache_patch / g_lum
+    painted = straight_rgb * (0.42 + 0.58 * np.clip(g_norm, 0.35, 1.75))
+    painted = painted * 0.65 + gouache_patch * (lum[..., None] * 1.15) * 0.35
+
+    yy, xx = np.mgrid[0:bh, 0:bw].astype(f32)
+    nx_pos = (xx - cx_local) / max(12.0, radius_px)
+    ny_pos = (yy - cy_local) / max(12.0, radius_px)
+
+    # Soft directional moonlight key from upper-right + nocturnal indigo shadow fill
+    lx, ly = light_dir_xy
+    ln = max(1e-5, math.hypot(lx, ly))
+    key_proj = np.clip((nx_pos * (lx / ln) + ny_pos * (ly / ln)) * 0.45 + 0.55, 0.15, 1.0)[..., None]
+    wx, wy = warm_dir_xy
+    wn = max(1e-5, math.hypot(wx, wy))
+    warm_proj = np.clip((nx_pos * (wx / wn) + ny_pos * (wy / wn)) * 0.55 + 0.25, 0.0, 1.0)[..., None]
+
+    c_shadow = hex_to_linear("#231f3b")[None, None, :]
+    c_warm = hex_to_linear(rim_warm_hex)[None, None, :]
+    shaded = painted * (0.42 + 0.74 * key_proj) + c_shadow * (0.040 * (1.0 - key_proj))
+    shaded = shaded + painted * c_warm * (warm_proj * 0.54)
+    shaded = shaded * ink_mask + straight_rgb * (1.0 - ink_mask) * 0.88
+
+    premult = np.clip(shaded, 0.0, 1.0) * alpha
+    premult = add_surface_rim_highlight(
+        premult, alpha[..., 0], dir_xy=light_dir_xy, rim_hex=rim_cool_hex,
+        width_px=max(1.2, 2.5 * scale), strength=0.34,
+    )
+    premult = add_surface_rim_highlight(
+        premult, alpha[..., 0], dir_xy=warm_dir_xy, rim_hex=rim_warm_hex,
+        width_px=max(1.2, 2.3 * scale), strength=0.26,
+    )
+    return np.dstack([np.clip(premult, 0.0, 1.0) * alpha, alpha]).astype(f32)
+
+
+def draw_observatory_astrolabe_gouache(
+    w: int,
+    h: int,
+    ctx: RenderContext,
+    style: Any,
+    *,
+    cx: float,
+    cy: float,
+    radius_px: float,
+    t_held: float,
+    draw_idx: int,
+    base_rpm: float,
+    gouache_brass_lin: np.ndarray,
+    light_angle_rad: float,
+    warm_dir_xy: tuple[float, float] = (-0.85, 0.45),
+) -> tuple[np.ndarray, float, float]:
+    """Render gouache-textured, independently rotating astrolabe + bench contact footprint y/half-w.
+
+    Returns `(full_rgba_premult, plinth_bottom_y, plinth_half_w)`.
+    """
+    pad = int(radius_px * 0.48) + 20
+    stand_h = int(radius_px * 0.68)
+    bx0 = max(0, int(cx - radius_px - pad))
+    by0 = max(0, int(cy - radius_px - pad))
+    bx1 = min(w, int(cx + radius_px + pad))
+    by1 = min(h, int(cy + radius_px + stand_h))
+    bw, bh = max(16, bx1 - bx0), max(16, by1 - by0)
+    cx_l, cy_l = cx - bx0, cy - by0
+
+    ink_hex = "#231b26"
+    ink_w = style.ink_width(ctx, 0.82)
+    boil = style.boil_amp(ctx) * 0.65
+    lit_hex = "#c69244"
+    shadow_hex = "#5c3f2e"
+    rim_hex = "#e6c37d"
+
+    def _new_cel() -> LocalizedCel:
+        return LocalizedCel(bx0, by0, bw, bh, supersample=style.ink.supersample)
+
+    # 1. Cradle brackets, stepped plinth & trunnion bosses (stationary)
+    cel_cradle = _new_cel()
+    base_y = cy + radius_px * 1.15
+    for sgn, seed_off in ((-1.0, 0), (1.0, 2)):
+        draw_curved_bracket_cel(
+            cel_cradle,
+            [
+                (cx + sgn * radius_px * 0.44, base_y + radius_px * 0.01),
+                (cx + sgn * radius_px * 0.88, cy + radius_px * 0.68),
+                (cx + sgn * radius_px * 1.03, cy + radius_px * 0.02),
+            ],
+            thickness=max(5.5, radius_px * 0.115),
+            lit_hex=lit_hex, shadow_hex=shadow_hex, ink_hex=ink_hex,
+            ink_width=ink_w, draw_index=draw_idx + seed_off, boil_amp=boil,
+        )
+
+    plinth = np.array(
+        [
+            [cx - radius_px * 0.76, base_y + radius_px * 0.18],
+            [cx - radius_px * 0.68, base_y + radius_px * 0.01],
+            [cx + radius_px * 0.68, base_y + radius_px * 0.01],
+            [cx + radius_px * 0.76, base_y + radius_px * 0.18],
+        ],
+        dtype=np.float64,
+    )
+    plinth_cap = np.array(
+        [
+            [cx - radius_px * 0.56, base_y + radius_px * 0.01],
+            [cx - radius_px * 0.50, base_y - radius_px * 0.09],
+            [cx + radius_px * 0.50, base_y - radius_px * 0.09],
+            [cx + radius_px * 0.56, base_y + radius_px * 0.01],
+        ],
+        dtype=np.float64,
+    )
+    cel_cradle.fill(plinth, shadow_hex, closed=True)
+    cel_cradle.stroke_tapered(plinth, ink_hex, ink_w * 1.05, pressure_seed=draw_idx + 1, closed=True)
+    cel_cradle.fill(plinth_cap, lit_hex, closed=True)
+    cel_cradle.stroke_tapered(plinth_cap, ink_hex, ink_w * 0.95, pressure_seed=draw_idx + 3, closed=True)
+    for sgn, so in ((-1.0, 11), (1.0, 13)):
+        bx, by = cx + sgn * radius_px * 0.99, cy + radius_px * 0.02
+        br = max(3.5, radius_px * 0.085)
+        boss = np.array([(bx + br * math.cos(a), by + br * math.sin(a)) for a in np.linspace(0.0, math.tau, 14, endpoint=False)])
+        cel_cradle.fill(boss, lit_hex if sgn < 0 else shadow_hex, closed=True)
+        cel_cradle.stroke_tapered(boss, ink_hex, ink_w * 0.80, pressure_seed=draw_idx + so, closed=True)
+
+    _, _, cradle_rgba = cel_cradle.to_roi_linear_premult()
+    cradle_rgba = _apply_gouache_metal_shading(
+        cradle_rgba,
+        _sample_rotated_gouache_brass(gouache_brass_lin, bw, bh, cx_l, cy_l, 0.25, (0.90, 0.88, 0.86)),
+        cx_local=cx_l, cy_local=cy_l, radius_px=radius_px, warm_dir_xy=warm_dir_xy, scale=ctx.scale,
+    )
+
+    # 2. Outer meridian bezel (stationary, smooth gouache shading without hard diagonal bisector)
+    cel_bezel = _new_cel()
+    draw_engraved_ring_cel(
+        cel_bezel, cx, cy, outer_r=radius_px * 1.03, inner_r=radius_px * 0.90, angle_rad=0.12,
+        lit_hex=lit_hex, shadow_hex="#b5833e", rim_hex=rim_hex,
+        ink_hex=ink_hex, ink_width=ink_w, tick_count=48, rivet_count=12,
+        light_angle_rad=light_angle_rad, draw_index=draw_idx, boil_amp=boil,
+    )
+    _, _, bezel_rgba = cel_bezel.to_roi_linear_premult()
+    bezel_rgba = _apply_gouache_metal_shading(
+        bezel_rgba,
+        _sample_rotated_gouache_brass(gouache_brass_lin, bw, bh, cx_l, cy_l, -0.35, (0.98, 0.96, 0.94)),
+        cx_local=cx_l, cy_local=cy_l, radius_px=radius_px, warm_dir_xy=warm_dir_xy, scale=ctx.scale,
+    )
+
+    # 3. 24-tooth planetary spur gear (rotating gouache brushwork!)
+    a_gear24 = coupled_angle(t_held, base_rpm, ratio=1.0)
+    cel_g24 = _new_cel()
+    draw_cel_gear(
+        cel_g24, cx, cy, outer_r=radius_px * 0.89, inner_r=radius_px * 0.21, teeth=24,
+        angle_rad=a_gear24, lit_hex=lit_hex, shadow_hex="#b3823d", rim_hex=rim_hex,
+        ink_hex=ink_hex, ink_width=ink_w * 0.88, spokes=6,
+        light_angle_rad=light_angle_rad, draw_index=draw_idx, boil_amp=boil,
+    )
+    _, _, g24_rgba = cel_g24.to_roi_linear_premult()
+    g24_rgba = _apply_gouache_metal_shading(
+        g24_rgba,
+        _sample_rotated_gouache_brass(gouache_brass_lin, bw, bh, cx_l, cy_l, a_gear24, (0.96, 0.92, 0.88)),
+        cx_local=cx_l, cy_local=cy_l, radius_px=radius_px, warm_dir_xy=warm_dir_xy, scale=ctx.scale,
+    )
+
+    # 4. Counter-rotating zodiac engraved dial ring
+    a_zodiac = coupled_angle(t_held, base_rpm, ratio=-1.45, phase_rad=0.4)
+    cel_zodiac = _new_cel()
+    draw_engraved_ring_cel(
+        cel_zodiac, cx, cy, outer_r=radius_px * 0.66, inner_r=radius_px * 0.50,
+        angle_rad=a_zodiac, lit_hex="#d4a456", shadow_hex="#c6964c", rim_hex="#edd18e",
+        ink_hex=ink_hex, ink_width=ink_w * 0.82, tick_count=24, rivet_count=6,
+        light_angle_rad=light_angle_rad, draw_index=draw_idx, boil_amp=boil,
+    )
+    _, _, zodiac_rgba = cel_zodiac.to_roi_linear_premult()
+    zodiac_rgba = _apply_gouache_metal_shading(
+        zodiac_rgba,
+        _sample_rotated_gouache_brass(gouache_brass_lin, bw, bh, cx_l, cy_l, a_zodiac + 1.1, (1.08, 1.04, 0.96)),
+        cx_local=cx_l, cy_local=cy_l, radius_px=radius_px, warm_dir_xy=warm_dir_xy, scale=ctx.scale,
+    )
+
+    # 5. Inner 12-tooth pinion + pointer needle + hub cap
+    a_gear12 = coupled_angle(t_held, base_rpm, ratio=2.4, phase_rad=-0.2)
+    a_ptr = coupled_angle(t_held, base_rpm, ratio=-0.85, phase_rad=0.9)
+    cel_inner = _new_cel()
+    draw_cel_gear(
+        cel_inner, cx, cy, outer_r=radius_px * 0.34, inner_r=radius_px * 0.11, teeth=12,
+        angle_rad=a_gear12, lit_hex="#d4a456", shadow_hex="#c29248", rim_hex="#edd18e",
+        ink_hex=ink_hex, ink_width=ink_w * 0.82, spokes=4,
+        light_angle_rad=light_angle_rad, draw_index=draw_idx, boil_amp=boil,
+    )
+    nx, ny = math.cos(a_ptr), math.sin(a_ptr)
+    tx, ty = -ny, nx
+    tip = np.array([cx + nx * radius_px * 0.85, cy + ny * radius_px * 0.85], dtype=np.float64)
+    tail = np.array([cx - nx * radius_px * 0.56, cy - ny * radius_px * 0.56], dtype=np.float64)
+    cheek_a = np.array([cx + tx * radius_px * 0.062, cy + ty * radius_px * 0.062], dtype=np.float64)
+    cheek_b = np.array([cx - tx * radius_px * 0.062, cy - ty * radius_px * 0.062], dtype=np.float64)
+    cel_inner.fill(np.array([tip, cheek_a, tail]), "#edd18e", closed=True)
+    cel_inner.fill(np.array([tip, tail, cheek_b]), lit_hex, closed=True)
+    cel_inner.stroke_tapered(np.array([tip, tail]), ink_hex, ink_w * 0.42, alpha=0.52, pressure_seed=draw_idx + 69)
+    cel_inner.stroke_tapered(np.array([tip, cheek_a, tail, cheek_b]), ink_hex, ink_w * 0.78, pressure_seed=draw_idx + 71, closed=True)
+
+    cap_r = radius_px * 0.105
+    cap_pts = np.array([(cx + cap_r * math.cos(a), cy + cap_r * math.sin(a)) for a in np.linspace(0.0, math.tau, 20, endpoint=False)])
+    cel_inner.fill(cap_pts, lit_hex, closed=True)
+    cel_inner.stroke_tapered(cap_pts, ink_hex, ink_w * 0.82, pressure_seed=draw_idx + 79, closed=True)
+    pin_r = cap_r * 0.42
+    pin_pts = np.array([(cx + pin_r * math.cos(a), cy + pin_r * math.sin(a)) for a in np.linspace(0.0, math.tau, 12, endpoint=False)])
+    cel_inner.fill(pin_pts, "#edd18e", closed=True)
+    cel_inner.stroke_tapered(pin_pts, ink_hex, ink_w * 0.52, pressure_seed=draw_idx + 81, closed=True)
+    _, _, inner_rgba = cel_inner.to_roi_linear_premult()
+    inner_rgba = _apply_gouache_metal_shading(
+        inner_rgba,
+        _sample_rotated_gouache_brass(gouache_brass_lin, bw, bh, cx_l, cy_l, a_ptr + 0.5, (1.10, 1.05, 0.98)),
+        cx_local=cx_l, cy_local=cy_l, radius_px=radius_px, warm_dir_xy=warm_dir_xy, scale=ctx.scale,
+    )
+
+    roi_comp = over_premult(cradle_rgba, g24_rgba)
+    roi_comp = over_premult(roi_comp, bezel_rgba)
+    roi_comp = over_premult(roi_comp, zodiac_rgba)
+    roi_comp = over_premult(roi_comp, inner_rgba)
+
+    full_rgba = np.zeros((h, w, 4), dtype=f32)
+    full_rgba[by0:by1, bx0:bx1] = roi_comp
+    return full_rgba, base_y + radius_px * 0.18, radius_px * 0.78
+
+
+def add_tabletop_contact_shadow(
+    base_linear: np.ndarray,
+    *,
+    cx: float,
+    bottom_y: float,
+    half_w: float,
+    depth_ry: float,
+    shift_x: float = 0.0,
+    shift_y: float = 0.0,
+    blur_sigma: float = 6.0,
+    shadow_hex: str = "#161426",
+    opacity: float = 0.72,
+) -> np.ndarray:
+    """Paint a grounded perspective contact-shadow ellipse onto a horizontal tabletop surface."""
+    h, w = base_linear.shape[:2]
+    pad = int(math.ceil(blur_sigma * 3.5)) + 6
+    x0 = max(0, int(math.floor(cx + shift_x - half_w - pad)))
+    x1 = min(w, int(math.ceil(cx + shift_x + half_w + pad)))
+    y0 = max(0, int(math.floor(bottom_y + shift_y - depth_ry - pad)))
+    y1 = min(h, int(math.ceil(bottom_y + shift_y + depth_ry + pad)))
+    if x1 <= x0 or y1 <= y0:
+        return base_linear
+
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(f32)
+    dx = (xx - (cx + shift_x)) / max(2.0, half_w)
+    dy = (yy - (bottom_y + shift_y)) / max(2.0, depth_ry)
+    dist = np.hypot(dx, dy)
+    mask = np.clip(1.0 - dist, 0.0, 1.0) ** 1.35
+    if blur_sigma > 0.4:
+        mask = cv2.GaussianBlur(mask, (0, 0), sigmaX=float(blur_sigma))
+    att = np.clip(mask * opacity, 0.0, 0.92)[..., None]
+    c_sh = hex_to_linear(shadow_hex)[None, None, :]
+    out = base_linear.copy()
+    patch = out[y0:y1, x0:x1]
+    out[y0:y1, x0:x1] = patch * (1.0 - att) + c_sh * att * 0.22
+    return out.astype(f32)
+
+
+def draw_workshop_lantern_gouache(
+    w: int,
+    h: int,
+    lantern_sprite: np.ndarray,
+    *,
+    lx: float,
+    ly: float,
+    lantern_h: float,
+    flicker: float,
+) -> tuple[np.ndarray, float, float]:
+    """Composite prepared gouache oil lantern sprite with live internal flame pulse.
+
+    Returns `(full_rgba_premult, base_y, base_half_w)`.
+    """
+    sh, sw = lantern_sprite.shape[:2]
+    # Sprite total height spans from hanging ring top to stepped base bottom;
+    # match visual body height (~1.38 * lantern_h) so scale matches procedural reference cleanly.
+    target_h = max(24, int(round(lantern_h * 1.48)))
+    target_w = max(18, int(round(target_h * (sw / max(1, sh)))))
+    interp = cv2.INTER_AREA if target_h < sh else cv2.INTER_LINEAR
+    scaled = cv2.resize(lantern_sprite, (target_w, target_h), interpolation=interp).astype(f32)
+
+    # Anchor base (around 88% down sprite height) at ly + lantern_h * 0.37
+    base_y = ly + lantern_h * 0.37
+    x0 = int(round(lx - target_w * 0.50))
+    y0 = int(round(base_y - target_h * 0.89))
+
+    # Subtle animated flame luminance pulse inside glass panes around (0.50w, 0.65h)
+    yy, xx = np.mgrid[0:target_h, 0:target_w].astype(f32)
+    fx = target_w * 0.50
+    fy = target_h * 0.64
+    fd = np.hypot((xx - fx) / max(4.0, target_w * 0.24), (yy - fy) / max(4.0, target_h * 0.22))
+    flame_mask = np.clip(1.0 - fd, 0.0, 1.0) ** 2.0
+    pulse = f32(0.90 + 0.24 * flicker)
+    warm_core = hex_to_linear("#ffcf70")[None, None, :]
+    alpha = scaled[..., 3:4]
+    scaled[..., :3] = scaled[..., :3] * (1.0 + (pulse - 1.0) * flame_mask[..., None]) + warm_core * (flame_mask[..., None] * 0.14 * flicker) * alpha
+    scaled[..., :3] = np.clip(scaled[..., :3], 0.0, alpha + f32(1e-6))
+
+    full_rgba = np.zeros((h, w, 4), dtype=f32)
+    sx0 = max(0, -x0)
+    sy0 = max(0, -y0)
+    dx0 = max(0, x0)
+    dy0 = max(0, y0)
+    copy_w = min(target_w - sx0, w - dx0)
+    copy_h = min(target_h - sy0, h - dy0)
+    if copy_w > 0 and copy_h > 0:
+        full_rgba[dy0 : dy0 + copy_h, dx0 : dx0 + copy_w] = scaled[sy0 : sy0 + copy_h, sx0 : sx0 + copy_w]
+    return full_rgba, base_y, target_w * 0.36

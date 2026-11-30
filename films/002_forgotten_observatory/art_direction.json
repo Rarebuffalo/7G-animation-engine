@@ -1,0 +1,29 @@
+{
+  "schema_version": "7g-taste/v0.1",
+  "project_id": "002_forgotten_observatory_s02_hybrid",
+  "creative_declaration": {
+    "premise": "Inside a moonlit stone observatory workshop, an heirloom brass astrolabe awakens beside a flickering oil lantern on an aged walnut workbench.",
+    "time_and_weather": "Clear midnight twilight sky with full moon and silver-blue cloud wisps contrasted against warm interior amber lantern light",
+    "hero_shot": "Shot 2 mid-frame (f36): pointed gothic stone archway framing the moonlit sky behind an animated gouache-textured brass astrolabe and hand-painted oil lantern",
+    "visual_style_target": "Authentic 1990s Japanese theatrical cel-animation gouache background art paired with painted-texture animated mechanical props"
+  },
+  "dials": {
+    "realism": 6,
+    "environmental_detail": 8,
+    "animation_intensity": 5,
+    "ink_outline_strength": "subtle",
+    "painted_texture_richness": 9,
+    "lighting_contrast": "dramatic"
+  },
+  "color_palette": {
+    "key_light_hex": "#9eb8eb",
+    "shadow_polarity_hex": "#181d38",
+    "focal_accent_hex": "#ffa947",
+    "mood_notes": "Deep indigo stonework and nocturnal shadows contrasted with restrained warm amber lamp glow; avoid flat yellow vector brass or sky-halo drop shadows."
+  },
+  "exposure_timing": {
+    "camera": "ones",
+    "hero_action": "twos",
+    "secondary_motion": "staggered"
+  }
+}
