@@ -119,3 +119,29 @@ def test_taste_template_and_observatory_prep_specs_valid_and_awaiting_raw() -> N
         proc = subprocess.run([sys.executable, "tools/compare_s02_hybrid.py"], capture_output=True, text=True)
         assert proc.returncode == 2
         assert "MISSING_HYBRID_ASSET" in proc.stdout
+
+
+def test_pose_cache_bypass_for_non_reusable_workloads(tmp_path: Path) -> None:
+    from renderers.python2d import HeldPoseCache
+
+    cache = HeldPoseCache(maxsize=2, enabled=False)
+    a = cache.get_or_render(("k", 0), lambda: (0, 0, np.ones((4, 4, 4), dtype=np.float32)))
+    b = cache.get_or_render(("k", 0), lambda: (0, 0, np.ones((4, 4, 4), dtype=np.float32)))
+    assert len(cache) == 0
+    assert cache.hits == 0 and cache.misses == 2
+    assert a[2] is not b[2]
+
+    # Shot 3 with active camera push/drift disables pose caching cleanly to avoid unused RAM retention
+    film = resolve_film("002_forgotten_observatory")
+    sc3 = film.shots[2]
+    shot3 = instantiate_shot(film, sc3)
+    ctx = RenderContext(
+        film.id, sc3.id, sc3.frames, film.seed, sc3.seed_offset, 360, 640, 24, "draft", 360.0 / 1080.0,
+        "s03_bypass_fp", PlateCache(tmp_path / "cache", sc3.id, "s03_bypass_fp"),
+    )
+    shot3.setup(ctx, sc3.params)
+    assert shot3._pose_cache.enabled is False
+    shot3.frame(48, ctx)
+    shot3.frame(49, ctx)
+    assert len(shot3._pose_cache) == 0
+

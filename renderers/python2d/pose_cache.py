@@ -15,10 +15,11 @@ class HeldPoseCache:
     geometry, scale, ink, and lighting parameters affecting the rasterized layer.
     """
 
-    def __init__(self, maxsize: int = 8) -> None:
+    def __init__(self, maxsize: int = 8, *, enabled: bool = True) -> None:
         if maxsize < 1:
             raise ValueError(f"maxsize must be >= 1, got {maxsize}")
         self.maxsize = int(maxsize)
+        self.enabled = bool(enabled)
         self._items: OrderedDict[Hashable, tuple[int, int, np.ndarray]] = OrderedDict()
         self.hits = 0
         self.misses = 0
@@ -34,6 +35,10 @@ class HeldPoseCache:
         key: Hashable,
         builder: Callable[[], tuple[int, int, np.ndarray]],
     ) -> tuple[int, int, np.ndarray]:
+        if not self.enabled:
+            self.misses += 1
+            return builder()
+
         cached = self._items.get(key)
         if cached is not None:
             self.hits += 1

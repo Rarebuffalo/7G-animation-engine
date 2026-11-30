@@ -3,9 +3,10 @@
 ## 1. Research: `StarKnightt/golden-line` & `StarKnightt/world-taste`
 
 ### 1.1 Licensing Audit
-- Both `https://github.com/StarKnightt/golden-line` (`master` branch) and `https://github.com/StarKnightt/world-taste` (`main` branch) carry the **MIT License** (`Copyright (c) 2026 Prasenjit` / `Prasenjit Nayak`).
+- `https://github.com/StarKnightt/world-taste` (`main` branch) and `https://github.com/StarKnightt/golden-line` (`master` branch) both include root `LICENSE` files under the **MIT License** (`Copyright (c) 2026 Prasenjit` / `Prasenjit Nayak`).
+- Specifically for `StarKnightt/golden-line`: earlier revisions lacked a root license and `package.json` still declares `"private": true` without a `"license"` field; commit `923fdfa5cc77af165dc558e5aed501f5d35cd9ac` (`2026-11-29T18:02:40Z`, `"Rewrite README, add screenshots, build prompt and MIT license"`) added the root `LICENSE` file (also reflected in GitHub API `spdx_id: MIT`; inspected `HEAD`: `279ad16b35cb5518c3bb581a433df336e0761625` on `2026-11-30T08:19:58Z`).
 - MIT permits reuse, modification, and adaptation of workflow principles and ideas with copyright and permission notice preservation (`workflows/7g-taste/NOTICE.md`).
-- **Rule applied:** Zero unlicensed code or bulk Three.js/WebGPU bundles copied into 7G; no RTX 4060 / Windows / NVENC hardware assumptions adopted.
+- **Rule applied:** Zero external source code or bulk Three.js/WebGPU bundles copied into 7G; no RTX 4060 / Windows / NVENC hardware assumptions adopted.
 
 ### 1.2 Architectural Principles Extracted from `StarKnightt/golden-line`
 Inspected `README.md`, `package.json`, `src/camera/shots.js`, `src/camera/cameraman.js`, `src/capture/film.js`, `src/train/consist.js`, `src/structures/bridgekit.js`, `src/structures/writer.js`, `src/structures/instances.js`, `src/core/rng.js`, `src/audio/engine.js`:

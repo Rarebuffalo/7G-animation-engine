@@ -66,6 +66,12 @@ class Shot(BaseShot):
     def setup(self, ctx: RenderContext, params: dict[str, Any]) -> None:
         self._params = params
         self._pose_cache.clear()
+        # Bypass pose cache when camera zooms/pans every frame (0% expected reuse, saves ~48 MiB)
+        self._pose_cache.enabled = (
+            float(params.get("zoom_end", 1.12)) == 1.0
+            and float(params.get("drift_x_px", 28.0)) == 0.0
+            and float(params.get("drift_y_px", -18.0)) == 0.0
+        )
         st = self._style
         bw = max(256, int(round(768 * ctx.scale)))
         self._bg_plate = ctx.cache.get_or_build(
