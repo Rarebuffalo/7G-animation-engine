@@ -1,0 +1,487 @@
+{
+  "schema_version": "v0.2.2",
+  "film_id": "005_why_steam_trains_have_rods",
+  "prepared_root": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/assets/prepared",
+  "assets": [
+    {
+      "id": "bg_wide_valley",
+      "kind": "plate",
+      "raw_path": "train_master_bg_wide_raw.jpg",
+      "prepared_path": "bg_wide_valley.png",
+      "raw_sha256": "c38d85506beae4dffaa4cbce6e5b01270d85104aaf12a490941b171ab87c60ce",
+      "prep_sha256": "8e6241bb84766f91205235d39a73e4637cff7d22499e6188bf724dac226e5eb9",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 0,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "brass_gouache_tex",
+      "kind": "plate",
+      "raw_path": "brass_gouache_tex.png",
+      "prepared_path": "brass_gouache_tex.png",
+      "raw_sha256": "d623a10e2fc27ed4090dd8c2ae14be7158d488aee952af3255d564769e1a6dca",
+      "prep_sha256": "3ff7aee5b83bb74067f62f013a8798521d907d7f8695e0718ba530c471f94d08",
+      "width": 512,
+      "height": 512,
+      "crop_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 0,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "macro_valley_dusk",
+      "kind": "plate",
+      "raw_path": "side_scroll_countryside_raw.jpg",
+      "prepared_path": "macro_valley_dusk.png",
+      "raw_sha256": "fb9688cd41dc7bbbeda41b9a3be7a3558484cb31227a0071be5871c8f6ff2cbb",
+      "prep_sha256": "e13c9b897ca5d109c02ed0f4d744a2aac87aed6bc1350823aa8c1ff16fe84575",
+      "width": 936,
+      "height": 476,
+      "crop_box": [
+        0,
+        0,
+        936,
+        476
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 0,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "track_sky",
+      "kind": "plate",
+      "raw_path": "side_scroll_countryside_raw.jpg",
+      "prepared_path": "track_sky.png",
+      "raw_sha256": "fb9688cd41dc7bbbeda41b9a3be7a3558484cb31227a0071be5871c8f6ff2cbb",
+      "prep_sha256": "a7a196a7d0fdd0bdb163d3c451599e369aa900d5c65c29559fb7bf668924ebbe",
+      "width": 1376,
+      "height": 346,
+      "crop_box": [
+        0,
+        0,
+        1376,
+        346
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 0,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "cloud_left",
+      "kind": "cutout",
+      "raw_path": "fg_grass_and_clouds_sheet_raw.jpg",
+      "prepared_path": "cloud_left.png",
+      "raw_sha256": "f55a779adaa970ce568efd38db4d8b9f89efabf96a702c2d4b1a06612a2345bc",
+      "prep_sha256": "e094db0f40334422352f5342fefd8c74ad106644901abdde168f7ac36d5a9e00",
+      "width": 497,
+      "height": 308,
+      "crop_box": [
+        19,
+        30,
+        464,
+        246
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 5,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "cloud_right",
+      "kind": "cutout",
+      "raw_path": "fg_grass_and_clouds_sheet_raw.jpg",
+      "prepared_path": "cloud_right.png",
+      "raw_sha256": "f55a779adaa970ce568efd38db4d8b9f89efabf96a702c2d4b1a06612a2345bc",
+      "prep_sha256": "029596394ebe111ab9161b0382906312f01c21d59dff8ed2d453e52a88fba2c6",
+      "width": 482,
+      "height": 318,
+      "crop_box": [
+        14,
+        25,
+        451,
+        267
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 5,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "track_far_hills",
+      "kind": "cutout",
+      "raw_path": "side_scroll_countryside_raw.jpg",
+      "prepared_path": "track_far_hills.png",
+      "raw_sha256": "fb9688cd41dc7bbbeda41b9a3be7a3558484cb31227a0071be5871c8f6ff2cbb",
+      "prep_sha256": "b0e86c11738f9db7704d87a184e158e7d3d5889202559aeafac4ce14db0dc4f9",
+      "width": 1376,
+      "height": 204,
+      "crop_box": [
+        0,
+        0,
+        1376,
+        204
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 10,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "polygon",
+      "alpha_valid": true
+    },
+    {
+      "id": "track_railbed",
+      "kind": "plate",
+      "raw_path": "side_scroll_countryside_raw.jpg",
+      "prepared_path": "track_railbed.png",
+      "raw_sha256": "fb9688cd41dc7bbbeda41b9a3be7a3558484cb31227a0071be5871c8f6ff2cbb",
+      "prep_sha256": "c30026aef64319c4421f2c35916e1a97a21fededf51ca8880c8083575d44ec07",
+      "width": 1376,
+      "height": 323,
+      "crop_box": [
+        0,
+        0,
+        1376,
+        323
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 20,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "none",
+      "alpha_valid": true
+    },
+    {
+      "id": "coach_carriage",
+      "kind": "cutout",
+      "raw_path": "coach_and_wheel_sheet_raw.jpg",
+      "prepared_path": "coach_carriage.png",
+      "raw_sha256": "7e30a1b50ca1372edd10ff652bbe196db026900df2852cf0dabeeda2b6c3cd93",
+      "prep_sha256": "07972f98e49658665ae6dbf236c8b7f84c3018025f0bb9ef8eb67660aa70965b",
+      "width": 1033,
+      "height": 496,
+      "crop_box": [
+        2,
+        3,
+        1031,
+        490
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "loco_body_full",
+      "kind": "cutout",
+      "raw_path": "loco_side_hero_raw.jpg",
+      "prepared_path": "loco_body_full.png",
+      "raw_sha256": "e185558324e822c64141a46cbd29ef11a89d58454596026d76eafa9bd2faeeb3",
+      "prep_sha256": "81311bfdd30ca12b5e59f5b7e714e3dd85cc3c08e4f7a32ae65784696d7f2fb6",
+      "width": 1354,
+      "height": 512,
+      "crop_box": [
+        0,
+        0,
+        1354,
+        511
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "loco_hull",
+      "kind": "cutout",
+      "raw_path": "loco_side_hero_raw.jpg",
+      "prepared_path": "loco_hull.png",
+      "raw_sha256": "e185558324e822c64141a46cbd29ef11a89d58454596026d76eafa9bd2faeeb3",
+      "prep_sha256": "6eac17394165247886c96fa88a2d0dcfc526cfd6241dd7cb540b89fbe5901264",
+      "width": 1354,
+      "height": 512,
+      "crop_box": [
+        0,
+        0,
+        1354,
+        511
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "z_order": 26,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "loco_wheel_drive",
+      "kind": "cutout",
+      "raw_path": "coach_and_wheel_sheet_raw.jpg",
+      "prepared_path": "loco_wheel_drive.png",
+      "raw_sha256": "7e30a1b50ca1372edd10ff652bbe196db026900df2852cf0dabeeda2b6c3cd93",
+      "prep_sha256": "50b5e38ef8001d6d63016cf435c75e423de453f078d9ff38c300c6b9b6b2b8e4",
+      "width": 316,
+      "height": 316,
+      "crop_box": [
+        2,
+        2,
+        313,
+        313
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 27,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "loco_wheel_drive_macro",
+      "kind": "cutout",
+      "raw_path": "coach_and_wheel_sheet_raw.jpg",
+      "prepared_path": "loco_wheel_drive_macro.png",
+      "raw_sha256": "7e30a1b50ca1372edd10ff652bbe196db026900df2852cf0dabeeda2b6c3cd93",
+      "prep_sha256": "a116a91c244d34804f9f94f7e1787d274442b64af66f2e29ac1f4407933970a2",
+      "width": 560,
+      "height": 560,
+      "crop_box": [
+        4,
+        4,
+        554,
+        554
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 27,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "loco_wheel_pony",
+      "kind": "cutout",
+      "raw_path": "coach_and_wheel_sheet_raw.jpg",
+      "prepared_path": "loco_wheel_pony.png",
+      "raw_sha256": "7e30a1b50ca1372edd10ff652bbe196db026900df2852cf0dabeeda2b6c3cd93",
+      "prep_sha256": "c916cb994ce742df10627593941c70b0054c714ab604a34a6c1cb01e96397bdc",
+      "width": 272,
+      "height": 272,
+      "crop_box": [
+        2,
+        2,
+        269,
+        270
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "z_order": 27,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
+      "id": "fg_wide_hillside",
+      "kind": "cutout",
+      "raw_path": "train_master_bg_wide_raw.jpg",
+      "prepared_path": "fg_wide_hillside.png",
+      "raw_sha256": "c38d85506beae4dffaa4cbce6e5b01270d85104aaf12a490941b171ab87c60ce",
+      "prep_sha256": "655cdb69973c8e9b01eecbaaee99a7dc6d3342adb92ac1efc829a0f1d100b4a2",
+      "width": 1080,
+      "height": 1920,
+      "crop_box": [
+        0,
+        1249,
+        1080,
+        671
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "z_order": 35,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "polygon",
+      "alpha_valid": true
+    },
+    {
+      "id": "fg_meadow_grass",
+      "kind": "cutout",
+      "raw_path": "fg_grass_and_clouds_sheet_raw.jpg",
+      "prepared_path": "fg_meadow_grass.png",
+      "raw_sha256": "f55a779adaa970ce568efd38db4d8b9f89efabf96a702c2d4b1a06612a2345bc",
+      "prep_sha256": "04308b728e7a298564cf557e96227a9fa6bcde8d7f816b23a31c722486a18cdf",
+      "width": 1024,
+      "height": 563,
+      "crop_box": [
+        0,
+        19,
+        1024,
+        544
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "z_order": 40,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    }
+  ]
+}

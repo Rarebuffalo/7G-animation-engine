@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import fcntl
 import hashlib
 import json
@@ -60,13 +61,122 @@ def resolve_shot_source_path(film_dir: Path, module_name: str) -> Path:
     return film_dir / rel
 
 
+def _resolve_local_module(base_dir: Path, mod_name: str, film_dir: Path) -> list[Path]:
+    """Resolve a dotted module path to existing `.py` / `__init__.py` files strictly inside `film_dir`."""
+    parts = [p for p in mod_name.split(".") if p]
+    if not parts:
+        return []
+    found: list[Path] = []
+    # Include parent package __init__.py if present inside film_dir
+    for i in range(1, len(parts)):
+        init_p = (base_dir.joinpath(*parts[:i]) / "__init__.py").resolve()
+        if init_p.is_file() and init_p.is_relative_to(film_dir):
+            found.append(init_p)
+    mod_file = base_dir.joinpath(*parts).with_suffix(".py").resolve()
+    if mod_file.is_file() and mod_file.is_relative_to(film_dir):
+        found.append(mod_file)
+    pkg_init = (base_dir.joinpath(*parts) / "__init__.py").resolve()
+    if pkg_init.is_file() and pkg_init.is_relative_to(film_dir):
+        found.append(pkg_init)
+    return found
+
+
+def _extract_local_imports(py_file: Path, film_dir: Path) -> list[Path]:
+    """Parse one film-local Python module via AST and return resolved film-local imported files."""
+    try:
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+    except (SyntaxError, OSError, UnicodeDecodeError):
+        return []
+
+    found: list[Path] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                found.extend(_resolve_local_module(film_dir, alias.name, film_dir))
+        elif isinstance(node, ast.ImportFrom):
+            level = int(node.level or 0)
+            if level > 0:
+                parents = py_file.resolve().parents
+                if level - 1 >= len(parents):
+                    continue
+                base = parents[level - 1]
+                if not base.is_relative_to(film_dir):
+                    continue
+            else:
+                base = film_dir
+
+            if node.module:
+                found.extend(_resolve_local_module(base, node.module, film_dir))
+                for alias in node.names:
+                    if alias.name != "*":
+                        found.extend(_resolve_local_module(base, f"{node.module}.{alias.name}", film_dir))
+            else:
+                for alias in node.names:
+                    if alias.name != "*":
+                        found.extend(_resolve_local_module(base, alias.name, film_dir))
+        elif isinstance(node, ast.Call):
+            # Support static string literal dynamic import (`importlib.import_module("shots._helper")`)
+            fn = node.func
+            is_imp = (isinstance(fn, ast.Attribute) and fn.attr == "import_module") or (
+                isinstance(fn, ast.Name) and fn.id == "import_module"
+            )
+            if is_imp and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                found.extend(_resolve_local_module(film_dir, node.args[0].value, film_dir))
+    return found
+
+
+def collect_shot_dependencies(
+    film: FilmConfig,
+    shot: ShotConfig,
+    shot_src: Path,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Collect transitive film-local Python helpers and explicit dependencies for `shot`."""
+    film_dir = film.film_dir.resolve()
+    src_resolved = shot_src.resolve()
+
+    explicit_deps: list[str] = list(shot.dependencies)
+    param_deps = shot.params.get("dependencies") if isinstance(shot.params, dict) else None
+    if isinstance(param_deps, (list, tuple)):
+        for d in param_deps:
+            if isinstance(d, str) and d.strip():
+                explicit_deps.append(d.strip())
+
+    queue: list[Path] = [src_resolved]
+    dep_file_hashes: dict[str, str] = {}
+    for dep_rel in sorted(set(explicit_deps)):
+        dep_path = (film_dir / dep_rel).resolve()
+        if not dep_path.exists():
+            dep_file_hashes[dep_rel] = "missing"
+            continue
+        dep_file_hashes[dep_rel] = _sha256_file(dep_path)
+        if dep_path.suffix == ".py" and dep_path.is_relative_to(film_dir):
+            queue.append(dep_path)
+
+    seen: set[Path] = set()
+    py_dep_hashes: dict[str, str] = {}
+    while queue:
+        cur = queue.pop(0).resolve()
+        if cur in seen or not cur.is_file():
+            continue
+        seen.add(cur)
+        if cur != src_resolved and cur.is_relative_to(film_dir):
+            rel = cur.relative_to(film_dir).as_posix()
+            py_dep_hashes[rel] = _sha256_file(cur)
+        for nxt in _extract_local_imports(cur, film_dir):
+            nxt_r = nxt.resolve()
+            if nxt_r not in seen:
+                queue.append(nxt_r)
+
+    return py_dep_hashes, dep_file_hashes
+
+
 def compute_shot_fingerprint(
     film: FilmConfig,
     shot: ShotConfig,
     profile: QualityProfile,
     shared_engine_hash: str,
 ) -> str:
-    """Compute shot fingerprint covering film, shot config, profile, source, shared engine, and assets."""
+    """Compute shot fingerprint covering config, profile, source, transitive local helpers, engine, and assets."""
     shot_src = resolve_shot_source_path(film.film_dir, shot.module)
     if not shot_src.exists():
         raise FileNotFoundError(f"Shot source file not found: {shot_src}")
@@ -77,6 +187,8 @@ def compute_shot_fingerprint(
         if not asset_path.exists():
             raise FileNotFoundError(f"Referenced asset not found for shot {shot.id!r}: {asset_path}")
         asset_hashes[asset_rel] = _sha256_file(asset_path)
+
+    py_dep_hashes, extra_dep_hashes = collect_shot_dependencies(film, shot, shot_src)
 
     payload = {
         "film_id": film.id,
@@ -93,6 +205,8 @@ def compute_shot_fingerprint(
             "fps": profile.fps,
         },
         "shot_source_hash": _sha256_file(shot_src),
+        "shot_py_dependencies": py_dep_hashes,
+        "shot_declared_dependencies": extra_dep_hashes,
         "shared_engine_hash": shared_engine_hash,
         "asset_hashes": asset_hashes,
     }

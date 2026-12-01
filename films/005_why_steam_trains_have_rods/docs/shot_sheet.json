@@ -1,0 +1,78 @@
+{
+  "film_id": "005_why_steam_trains_have_rods",
+  "fps": 24,
+  "resolution": [1080, 1920],
+  "style_pack": "cel",
+  "shots": [
+    {
+      "id": "s01_the_hook",
+      "frames": 77,
+      "purpose": "0.0-3.2s Hook: Extreme close-up beside macro crimson driving wheels & steel rods racing on near steel railhead with bold upper hook title.",
+      "camera": {
+        "eye_start": [0.0, -2.5, 0.9],
+        "eye_end": [3.5, -2.5, 0.9],
+        "target": [0.0, 0.0, 0.9],
+        "fov_deg": 35.0
+      },
+      "layers": ["macro_track_bg", "macro_drivers_wheels", "steel_rods_crosshead", "steam_wisps", "fg_bokeh_grass"],
+      "lighting": "Late golden-hour rim highlights across polished steel tires and rods against slate-violet track shadows.",
+      "exposure": 1
+    },
+    {
+      "id": "s02_hidden_steam_force",
+      "frames": 175,
+      "purpose": "3.2-10.5s Hidden Force: Hand-painted brass cylinder housing with precision animated double-acting D-valve, piston, live steam admission, and blastpipe exhaust.",
+      "camera": {
+        "eye_start": [0.0, -3.2, 1.1],
+        "eye_end": [0.0, -2.9, 1.1],
+        "target": [0.0, 0.0, 1.1],
+        "fov_deg": 38.0
+      },
+      "layers": ["soft_bokeh_track_bg", "cylinder_cutaway_housing", "procedural_d_valve_piston_steam", "minimal_callout_labels"],
+      "lighting": "Warm amber live steam (#ffbf5e) contrasted against cool slate-blue exhaust (#9db3d9) inside warm gouache brass chest.",
+      "exposure": 1
+    },
+    {
+      "id": "s03_linear_to_rotation",
+      "frames": 216,
+      "purpose": "10.5-19.5s Linear to Rotation: Macro diagram view of piston rod, sliding crosshead on guide bars, main connecting rod, crankpin, and rotating main driving wheel with selective highlights.",
+      "camera": {
+        "eye_start": [0.0, -3.4, 1.0],
+        "eye_end": [0.0, -3.4, 1.0],
+        "target": [0.0, 0.0, 1.0],
+        "fov_deg": 36.0
+      },
+      "layers": ["macro_track_bg", "crosshead_guide_assembly", "macro_main_driver", "main_connecting_rod_crankpin", "callout_highlights"],
+      "lighting": "Crisp golden-hour steel edges with soft focus background and rotating amber highlight sweeps synced to narration beats.",
+      "exposure": 1
+    },
+    {
+      "id": "s04_coupling_traction",
+      "frames": 204,
+      "purpose": "19.5-28.0s Coupling Wheels: Side-tracking across all 3 coupled driving wheels contrasting brief single-wheel slip risk against synchronized horizontal coupling-rod traction.",
+      "camera": {
+        "eye_start": [0.0, -4.5, 1.35],
+        "eye_end": [12.0, -4.5, 1.35],
+        "target": [0.0, 0.0, 1.25],
+        "fov_deg": 38.0
+      },
+      "layers": ["multiplane_sky_hills_poles", "track_railbed_100x", "loco_chassis_wheels", "highlighted_coupling_rod", "fg_bokeh_grass"],
+      "lighting": "Golden rim highlights isolating horizontal coupling rod & crankpins while keeping wheel treads firmly grounded on near railhead.",
+      "exposure": 1
+    },
+    {
+      "id": "s05_golden_valley_payoff",
+      "frames": 192,
+      "purpose": "28.0-36.0s Payoff: Locked wide golden-hour valley establishing shot as Akatsuki No. 7 + vintage coach cruise smoothly across stone embankment into dusk sunset.",
+      "camera": {
+        "eye_start": [0.0, -10.0, 2.4],
+        "eye_end": [0.0, -10.0, 2.4],
+        "target": [0.0, 0.0, 1.8],
+        "fov_deg": 42.0
+      },
+      "layers": ["bg_wide_valley", "drifting_clouds", "grounded_loco_and_coach", "cel_steam_plume", "wind_sway_meadow"],
+      "lighting": "Unified late golden-hour countryside palette (#ffba66 sun, #2b3054 cool valley shadows).",
+      "exposure": 1
+    }
+  ]
+}

@@ -60,6 +60,7 @@ class ShotConfig:
     params: dict[str, Any] = field(default_factory=dict)
     assets: tuple[str, ...] = ()
     capabilities: tuple[str, ...] = ()
+    dependencies: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -178,6 +179,10 @@ def validate_film_dict(data: Any, film_dir: Path, manifest_path: Path) -> FilmCo
         except ValueError as exc:
             raise FilmConfigError(str(exc)) from exc
 
+        deps_raw = item.get("dependencies", [])
+        if not isinstance(deps_raw, list) or not all(isinstance(d, str) and d.strip() for d in deps_raw):
+            raise FilmConfigError(f"shots[{idx}].dependencies must be a list of non-empty path strings")
+
         shots.append(
             ShotConfig(
                 id=sid,
@@ -187,6 +192,7 @@ def validate_film_dict(data: Any, film_dir: Path, manifest_path: Path) -> FilmCo
                 params=params,
                 assets=tuple(a.strip() for a in assets_raw),
                 capabilities=shot_caps,
+                dependencies=tuple(d.strip() for d in deps_raw),
             )
         )
 

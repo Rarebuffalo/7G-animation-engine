@@ -172,3 +172,100 @@ def test_shot_cache_rejects_incomplete_render(tmp_path: Path) -> None:
     )
     assert not sc.is_valid(entry, 10, lambda _p: 4)
     assert sc.is_valid(entry, 10, lambda _p: 10)
+
+
+def test_dependency_aware_shot_fingerprint_invalidation(tmp_path: Path) -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    shared_hash = compute_shared_engine_fingerprint(repo_root)
+
+    # Film A: s1 -> _helper_a -> _helper_b, s2 standalone, s3 imports _helper_a & declares runtime config
+    film_a = tmp_path / "film_a"
+    (film_a / "shots").mkdir(parents=True)
+    (film_a / "shots" / "__init__.py").write_text("", encoding="utf-8")
+    helper_b = film_a / "shots" / "_helper_b.py"
+    helper_a = film_a / "shots" / "_helper_a.py"
+    helper_b.write_text("VAL_B = 1\n", encoding="utf-8")
+    helper_a.write_text("from ._helper_b import VAL_B\nVAL_A = VAL_B + 10\n", encoding="utf-8")
+    (film_a / "shots" / "s1.py").write_text("from ._helper_a import VAL_A\n", encoding="utf-8")
+    (film_a / "shots" / "s2.py").write_text("import math\nX = math.pi\n", encoding="utf-8")
+    (film_a / "shots" / "s3.py").write_text(
+        "import importlib\nfrom shots._helper_a import VAL_A\nimportlib.import_module(dynamic_var)\n",
+        encoding="utf-8",
+    )
+    asset_img = film_a / "asset.txt"
+    asset_img.write_text("v1", encoding="utf-8")
+    cfg_dep = film_a / "timing.json"
+    cfg_dep.write_text('{"cadence": 1}', encoding="utf-8")
+
+    (film_a / "film.json").write_text(
+        json.dumps(
+            {
+                "id": "film_a",
+                "title": "Film A",
+                "seed": 1,
+                "fps": 24,
+                "base_resolution": [1080, 1920],
+                "shots": [
+                    {"id": "s1", "module": "shots.s1", "frames": 12, "assets": ["asset.txt"]},
+                    {"id": "s2", "module": "shots.s2", "frames": 12},
+                    {"id": "s3", "module": "shots.s3", "frames": 12, "dependencies": ["timing.json", "missing_opt.txt"]},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Unrelated Film B
+    film_b = tmp_path / "film_b"
+    (film_b / "shots").mkdir(parents=True)
+    (film_b / "shots" / "s1.py").write_text("Y = 42\n", encoding="utf-8")
+    (film_b / "film.json").write_text(
+        json.dumps(
+            {
+                "id": "film_b",
+                "title": "Film B",
+                "seed": 2,
+                "fps": 24,
+                "base_resolution": [1080, 1920],
+                "shots": [{"id": "s1", "module": "shots.s1", "frames": 12}],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    fa = load_film_config(film_a)
+    fb = load_film_config(film_b)
+    prof = fa.resolve_profile("draft")
+
+    fp_a1_0 = compute_shot_fingerprint(fa, fa.shots[0], prof, shared_hash)
+    fp_a2_0 = compute_shot_fingerprint(fa, fa.shots[1], prof, shared_hash)
+    fp_a3_0 = compute_shot_fingerprint(fa, fa.shots[2], prof, shared_hash)
+    fp_b1_0 = compute_shot_fingerprint(fb, fb.shots[0], prof, shared_hash)
+
+    # 4. Unchanged dependencies -> identical fingerprints
+    assert fp_a1_0 == compute_shot_fingerprint(fa, fa.shots[0], prof, shared_hash)
+    assert fp_a3_0 == compute_shot_fingerprint(fa, fa.shots[2], prof, shared_hash)
+
+    # 1 & 2 & 3. Edit transitive helper `_helper_b` -> s1 & s3 invalidate, standalone s2 & unrelated film_b stay identical
+    helper_b.write_text("VAL_B = 2\n", encoding="utf-8")
+    fp_a1_1 = compute_shot_fingerprint(fa, fa.shots[0], prof, shared_hash)
+    fp_a2_1 = compute_shot_fingerprint(fa, fa.shots[1], prof, shared_hash)
+    fp_a3_1 = compute_shot_fingerprint(fa, fa.shots[2], prof, shared_hash)
+    fp_b1_1 = compute_shot_fingerprint(fb, fb.shots[0], prof, shared_hash)
+    assert fp_a1_1 != fp_a1_0
+    assert fp_a3_1 != fp_a3_0
+    assert fp_a2_1 == fp_a2_0
+    assert fp_b1_1 == fp_b1_0
+
+    # Edit direct shared helper `_helper_a` -> s1 & s3 invalidate again
+    helper_a.write_text("from ._helper_b import VAL_B\nVAL_A = VAL_B + 99\n", encoding="utf-8")
+    fp_a1_2 = compute_shot_fingerprint(fa, fa.shots[0], prof, shared_hash)
+    assert fp_a1_2 != fp_a1_1
+    assert compute_shot_fingerprint(fa, fa.shots[1], prof, shared_hash) == fp_a2_0
+
+    # 5. Changed asset or declared runtime dependency invalidates only the declaring shot
+    asset_img.write_text("v2", encoding="utf-8")
+    cfg_dep.write_text('{"cadence": 2}', encoding="utf-8")
+    assert compute_shot_fingerprint(fa, fa.shots[0], prof, shared_hash) != fp_a1_2
+    assert compute_shot_fingerprint(fa, fa.shots[2], prof, shared_hash) != fp_a3_1
+    assert compute_shot_fingerprint(fa, fa.shots[1], prof, shared_hash) == fp_a2_0

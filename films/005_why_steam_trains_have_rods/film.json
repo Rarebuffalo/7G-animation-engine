@@ -1,0 +1,111 @@
+{
+  "id": "005_why_steam_trains_have_rods",
+  "title": "Why Do Steam Trains Have Those Moving Metal Rods?",
+  "seed": 9501,
+  "fps": 24,
+  "base_resolution": [1080, 1920],
+  "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
+  "shots": [
+    {
+      "id": "s01_the_hook",
+      "module": "shots.s01_the_hook",
+      "frames": 77,
+      "seed_offset": 1,
+      "capabilities": ["hybrid_assets", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/macro_valley_dusk.png",
+        "assets/prepared/track_railbed.png",
+        "assets/prepared/cloud_left.png",
+        "assets/prepared/fg_meadow_grass.png",
+        "assets/prepared/loco_hull.png",
+        "assets/prepared/loco_wheel_drive_macro.png",
+        "assets/prepared/loco_wheel_pony.png"
+      ],
+      "dependencies": ["docs/shot_sheet.json", "captions/narration_en.json"],
+      "params": {
+        "track_speed_px_s": 540.0,
+        "hook_title": "WHY ALL THE METAL RODS?"
+      }
+    },
+    {
+      "id": "s02_hidden_steam_force",
+      "module": "shots.s02_hidden_steam_force",
+      "frames": 175,
+      "seed_offset": 2,
+      "capabilities": ["hybrid_assets", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/macro_valley_dusk.png",
+        "assets/prepared/brass_gouache_tex.png",
+        "assets/prepared/loco_hull.png"
+      ],
+      "dependencies": ["docs/shot_sheet.json", "captions/narration_en.json"],
+      "params": {
+        "cycle_rpm": 28.0
+      }
+    },
+    {
+      "id": "s03_linear_to_rotation",
+      "module": "shots.s03_linear_to_rotation",
+      "frames": 216,
+      "seed_offset": 3,
+      "capabilities": ["hybrid_assets", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/macro_valley_dusk.png",
+        "assets/prepared/track_railbed.png",
+        "assets/prepared/brass_gouache_tex.png",
+        "assets/prepared/loco_hull.png",
+        "assets/prepared/loco_wheel_drive_macro.png"
+      ],
+      "dependencies": ["docs/shot_sheet.json", "captions/narration_en.json"],
+      "params": {
+        "cycle_rpm": 24.0
+      }
+    },
+    {
+      "id": "s04_coupling_traction",
+      "module": "shots.s04_coupling_traction",
+      "frames": 204,
+      "seed_offset": 4,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/track_sky.png",
+        "assets/prepared/track_far_hills.png",
+        "assets/prepared/track_railbed.png",
+        "assets/prepared/cloud_left.png",
+        "assets/prepared/cloud_right.png",
+        "assets/prepared/fg_meadow_grass.png",
+        "assets/prepared/loco_hull.png",
+        "assets/prepared/loco_wheel_drive.png",
+        "assets/prepared/loco_wheel_pony.png"
+      ],
+      "dependencies": ["docs/shot_sheet.json", "captions/narration_en.json"],
+      "params": {
+        "track_speed_px_s": 500.0
+      }
+    },
+    {
+      "id": "s05_golden_valley_payoff",
+      "module": "shots.s05_golden_valley_payoff",
+      "frames": 192,
+      "seed_offset": 5,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/bg_wide_valley.png",
+        "assets/prepared/fg_wide_hillside.png",
+        "assets/prepared/cloud_left.png",
+        "assets/prepared/cloud_right.png",
+        "assets/prepared/fg_meadow_grass.png",
+        "assets/prepared/loco_hull.png",
+        "assets/prepared/loco_wheel_drive.png",
+        "assets/prepared/loco_wheel_pony.png",
+        "assets/prepared/coach_carriage.png"
+      ],
+      "dependencies": ["docs/shot_sheet.json", "captions/narration_en.json"],
+      "params": {
+        "travel_dir": 1.0,
+        "wind_amp_px": 11.0,
+        "cloud_speed_px_s": 14.0
+      }
+    }
+  ]
+}
