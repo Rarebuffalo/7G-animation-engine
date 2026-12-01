@@ -23,8 +23,7 @@ from renderers.python2d.env_motion import (
     make_steam_plume_specs,
     render_steam_plume,
 )
-from renderers.python2d.rig import warp_sprite_to_roi
-from style_packs.cel import CEL_NOCTURNAL_WARM_COOL
+from renderers.python2d.spatial import GroundPath2D
 from ._train_rig import assets_prepared_dir, load_train_assets, render_locomotive_assembly
 
 
@@ -90,23 +89,24 @@ class Shot(BaseShot):
         frame_rgb = over_premult_roi(frame_rgb, self._cloud_l, int(round(c1_x)), int(round(ctx.height * 0.055)), opacity=0.52)
         frame_rgb = over_premult_roi(frame_rgb, self._cloud_r, int(round(c2_x)), int(round(ctx.height * 0.290)), opacity=0.38)
 
-        # 2. Continuous left-to-right train travel along the sunlit rail line (`y_rail = 0.6085 * H`)
+        # 2. Shared near-rail GroundPath2D (`y = 0.6307 * H`, verified on bg_wide_valley) binding train + coach + wheels
+        rail_y = ctx.height * 0.6307
+        rail_path = GroundPath2D([(0.0, rail_y), (float(ctx.width), rail_y)])
+
         travel_dir = float(self._params.get("travel_dir", 1.0))
         x_start = ctx.width * 0.10
         x_end = ctx.width * 1.44
         u = float(local_frame) / max(1.0, float(ctx.shot_frames - 1))
         u_cruise = u * 0.90 + 0.10 * ease_in_out_cubic(u)
-        loco_front_x = x_start + (x_end - x_start) * u_cruise * (1.0 if travel_dir >= 0 else -1.0)
-        dist_px = abs(loco_front_x - x_start)
+        world_front_s = x_start + (x_end - x_start) * u_cruise * (1.0 if travel_dir >= 0 else -1.0)
 
-        rail_y = ctx.height * 0.6085
         bounce = math.sin(t_sec * 28.0) * (0.9 * ctx.scale)
         frame_rgb, chimney_xy = render_locomotive_assembly(
             frame_rgb,
             self._train_assets,
-            loco_front_x=loco_front_x,
-            rail_y=rail_y,
-            travel_distance_px=dist_px,
+            rail_path=rail_path,
+            world_front_s_px=world_front_s,
+            cam_x_px=0.0,
             t_sec=t_sec,
             scale=ctx.scale,
             draw_index=local_frame,
@@ -114,6 +114,8 @@ class Shot(BaseShot):
             suspension_bounce_px=bounce,
             headlamp_intensity=0.50,
             rim_strength=0.20,
+            atmosphere_haze=0.055,
+            soften_sigma=0.45,
         )
 
         # 3. Trailing golden-hour steam plume rising from chimney and drifting leftward in breeze

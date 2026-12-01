@@ -8,6 +8,8 @@ Use automated checks (`pytest`, `ffprobe`, diff/contrast/luma range scans) stric
 
 **Metrics cannot evaluate artistic beauty, story clarity, or stylistic authenticity.** Always inspect actual images via `tools/still.py` + image viewer.
 
+A passing unit test never guarantees convincing physical grounding or spatial attachment—use temporary diagnostic overlays (surface rails, axle centers, contact ticks) across start/mid/end frames and keep overlays disabled in final renders.
+
 ## 2. Expressive Character & Scene Approval Sequence (Capped at Max 2 Correction Rounds)
 1. **Establish Approved Character Identity:** Generate and inspect the character reference sheet before creating shot poses.
 2. **Storyboard & Staging:** Lock `near / mid / far` depth tiers, shot progression, and emotional beats.

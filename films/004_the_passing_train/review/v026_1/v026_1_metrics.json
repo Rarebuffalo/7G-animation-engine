@@ -1,0 +1,45 @@
+{
+  "exec_profile": "laptop",
+  "hero_1080p_render_sec": 4.114,
+  "hero_cpu_temp_before_c": 64.6,
+  "hero_cpu_temp_after_c": 79.5,
+  "locked_camera_test": {
+    "mp4": "/home/Krishna-Singh/7g-animation-engine/films/004_the_passing_train/review/v026_1/s01_locked_camera_test.mp4",
+    "frames": 72,
+    "duration_sec": 3.0,
+    "render_sec": 13.839,
+    "peak_pss_mb": 569.82,
+    "cached": false
+  },
+  "preview_540x960": {
+    "silent_mp4": "/home/Krishna-Singh/7g-animation-engine/films/004_the_passing_train/dist/004_the_passing_train_preview.mp4",
+    "sound_mp4": "/home/Krishna-Singh/7g-animation-engine/films/004_the_passing_train/review/v026_1/004_the_passing_train_preview_sound.mp4",
+    "wav_master": "/home/Krishna-Singh/7g-animation-engine/films/004_the_passing_train/dist/004_the_passing_train_soundtrack.wav",
+    "audio_cue_count": 40,
+    "assemble_sec": 1.711,
+    "decoded_frames_silent": 144,
+    "decoded_frames_sound": 144,
+    "duration_sec": 5.999,
+    "peak_pss_mb": 339.78,
+    "peak_rss_mb": 371.7,
+    "min_system_avail_mb": 5344.11,
+    "cpu_temp_before_c": 92.5,
+    "cpu_temp_after_c": 92.4,
+    "shots": [
+      {
+        "shot_id": "s01_approaching_train",
+        "frames": 72,
+        "cached": true,
+        "elapsed_sec": 0.194,
+        "peak_pss_mb": 0.0
+      },
+      {
+        "shot_id": "s02_travelling_alongside",
+        "frames": 72,
+        "cached": true,
+        "elapsed_sec": 0.235,
+        "peak_pss_mb": 0.0
+      }
+    ]
+  }
+}

@@ -42,9 +42,9 @@ def build_film_004_cues(
     for tc in (1.12, 2.04):
         cues.append(AudioCue(kind="rail_clack", start_sec=tc, duration_sec=0.28, gain=0.11, freq_hz=235.0))
 
-    # Shot 2 (3.0-6.0s): chuff period derived cleanly from 4 cylinder strokes per driving-wheel rev
+    # Shot 2 (3.0-6.0s): chuff period derived cleanly from 4 cylinder strokes per visible driving-wheel rev
     loco_h = loco_w_1080p * (512.0 / 1354.0)
-    r_drive = loco_h * 0.1630
+    r_drive = loco_h * 0.1630 * 0.9684
     circumference = math.tau * r_drive
     rev_sec = circumference / max(1.0, float(track_speed_px_s))
     stroke_dt = rev_sec / 4.0

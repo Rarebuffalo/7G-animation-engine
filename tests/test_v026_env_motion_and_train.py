@@ -127,3 +127,32 @@ def test_film_004_both_shots_render_continuously_and_deterministically(tmp_path:
         assert np.all(np.isfinite(fa)) and np.all(np.isfinite(fb))
         # Continuous motion (no dead twos/frozen holds during active travel)
         assert float(np.mean(np.abs(fb - fa))) > 5e-4
+
+
+def test_v026_1_spatial_ground_path_and_wheel_contact() -> None:
+    from renderers.python2d.spatial import (
+        AttachedFollower,
+        GroundPath2D,
+        SurfaceContactAnchor,
+        solve_grounded_vehicle,
+    )
+
+    path = GroundPath2D([(0.0, 1211.0), (1080.0, 1211.0)])
+    sloped = GroundPath2D([(0.0, 1200.0), (1000.0, 1250.0)])
+    s_mid = sloped.sample_at_x(500.0)
+    assert math.isclose(s_mid.world_y, 1225.0, abs_tol=1e-4)
+    assert math.isclose(s_mid.tangent_rad, math.atan2(50.0, 1000.0), abs_tol=1e-6)
+
+    anchor = SurfaceContactAnchor(local_u=0.5391, local_v_center=0.8267, visible_radius_px=60.6, contact_sink_px=1.6)
+    sprite_h = 384.0
+    expected_bot_offset = 0.8267 * sprite_h + 60.6 - 1.6
+    assert math.isclose(anchor.contact_y_offset_from_origin(sprite_h), expected_bot_offset, abs_tol=1e-4)
+
+    p1 = solve_grounded_vehicle(path, 500.0, cam_x_px=100.0, wheel_visible_radius_px=60.6, contact_sink_px=1.6)
+    p2 = solve_grounded_vehicle(path, 500.0 + math.tau * 60.6, cam_x_px=100.0, wheel_visible_radius_px=60.6, contact_sink_px=1.6)
+    assert math.isclose(p1.screen_front_x, 400.0, abs_tol=1e-5)
+    assert math.isclose(p1.screen_rail_y, 1212.6, abs_tol=1e-5)
+    assert math.isclose(p2.wheel_angle_rad - p1.wheel_angle_rad, math.tau, rel_tol=1e-6)
+
+    follower = AttachedFollower(coupling_gap_px=-4.0)
+    assert math.isclose(follower.follower_arc_s(300.0), 304.0, abs_tol=1e-6)

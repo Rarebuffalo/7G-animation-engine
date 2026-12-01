@@ -1115,6 +1115,24 @@
             0.6418,
             0.89596
           ]
+        ],
+        [
+          [
+            0.62556,
+            0.73198
+          ],
+          [
+            0.75554,
+            0.73198
+          ],
+          [
+            0.75554,
+            0.79835
+          ],
+          [
+            0.62556,
+            0.79835
+          ]
         ]
       ],
       "invert_mask": true,
@@ -1136,14 +1154,14 @@
         0.826
       ],
       "chroma_hue_range": [
-        48,
-        72
+        46,
+        76
       ],
-      "chroma_sat_min": 155,
-      "chroma_val_min": 155,
+      "chroma_sat_min": 122,
+      "chroma_val_min": 122,
       "softness_px": 1.0,
       "decontaminate": true,
-      "decontaminate_radius": 5,
+      "decontaminate_radius": 6,
       "pivot": [
         0.5,
         1.0

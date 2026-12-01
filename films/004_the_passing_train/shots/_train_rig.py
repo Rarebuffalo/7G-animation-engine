@@ -1,4 +1,4 @@
-"""Shared canonical locomotive rig anchors, wheel-rod kinematics, and linear compositing for Film 004."""
+"""Shared canonical locomotive rig anchors, spatial grounding, and linear compositing for Film 004."""
 
 from __future__ import annotations
 
@@ -21,16 +21,18 @@ from renderers.python2d import (
     wheel_angle_from_distance,
 )
 from renderers.python2d.rig import warp_sprite_to_roi
+from renderers.python2d.spatial import AttachedFollower, GroundPath2D, solve_grounded_vehicle
 
 # Normalized anchor points inside `loco_hull.png` (cropped from [0.008, 0.155, 0.992, 0.822] of 1376x768)
 LOCO_ANCHORS: dict[str, object] = {
     "drivers_u": (0.3785, 0.5391, 0.7001),
     "drivers_v": 0.8267,
     "drive_radius_norm_h": 0.1630,
+    "drive_visible_frac": 0.9684,  # measured steel tire radius vs square wheel sprite half-width
     "pony_u": (0.0886, 0.1990, 0.8741),  # tender1, tender2, front pony
     "pony_v": 0.8999,
     "pony_radius_norm_h": 0.0898,
-    "rail_v": 0.9897,
+    "pony_visible_frac": 0.9669,
     "crosshead_v": 0.7808,
     "cylinder_front_u": 0.798,
     "chimney_uv": (0.8006, 0.012),
@@ -48,6 +50,11 @@ COACH_RAIL_V: float = 0.9879
 
 def assets_prepared_dir() -> Path:
     return Path(__file__).resolve().parent.parent / "assets" / "prepared"
+
+
+def loco_visible_drive_radius(loco_h: float) -> float:
+    """Return actual visible driving-wheel tire radius in pixels for slip-free rotation & rail contact."""
+    return float(loco_h) * float(LOCO_ANCHORS["drive_radius_norm_h"]) * float(LOCO_ANCHORS["drive_visible_frac"])
 
 
 def load_train_assets(ctx_cache, target_loco_w: int, *, include_coach: bool = True) -> dict[str, np.ndarray]:
@@ -72,7 +79,6 @@ def load_train_assets(ctx_cache, target_loco_w: int, *, include_coach: bool = Tr
         ),
     }
     if include_coach:
-        # Match height proportions cleanly against Akatsuki No. 7 cab roofline
         coach_h = max(48, int(round(loco_h * 0.93)))
         coach_w = max(96, int(round(coach_h * (1033.0 / 496.0))))
         cw_d = max(8, int(round(coach_h * (2.0 * COACH_WHEEL_RADIUS_NORM_H))))
@@ -92,37 +98,61 @@ def paint_rail_contact_shadow(
     x1: float,
     rail_y: float,
     thickness_px: float,
-    shadow_hex: str = "#22243f",
-    opacity: float = 0.62,
+    wheel_contacts_x: list[tuple[float, float]] | None = None,
+    shadow_hex: str = "#1c1c36",
+    opacity: float = 0.72,
 ) -> np.ndarray:
-    """Paint an elongated cool-violet under-chassis and wheel contact shadow onto the ballast/rail."""
+    """Paint under-chassis shadow across sleepers + sharp wheel-tread ambient-occlusion creases on the rail."""
     h, w = canvas_rgb.shape[:2]
-    rx0 = max(0, int(math.floor(x0 - thickness_px * 1.4)))
-    rx1 = min(w, int(math.ceil(x1 + thickness_px * 1.4)))
-    ry0 = max(0, int(math.floor(rail_y - thickness_px * 0.9)))
-    ry1 = min(h, int(math.ceil(rail_y + thickness_px * 1.6)))
+    rx0 = max(0, int(math.floor(x0 - thickness_px * 1.6)))
+    rx1 = min(w, int(math.ceil(x1 + thickness_px * 1.6)))
+    ry0 = max(0, int(math.floor(rail_y - thickness_px * 1.45)))
+    ry1 = min(h, int(math.ceil(rail_y + thickness_px * 0.95)))
     if rx1 <= rx0 or ry1 <= ry0:
         return canvas_rgb
 
     rw, rh = rx1 - rx0, ry1 - ry0
     mask = np.zeros((rh, rw), dtype=f32)
-    cy = rail_y - ry0 + thickness_px * 0.18
-    cx = 0.5 * (x0 + x1) - rx0
-    half_len = max(8.0, 0.48 * (x1 - x0))
+    # Broad under-chassis & sleeper shadow behind/under axles (sun is upper-right, shadow drops slightly left & back)
+    cy = rail_y - ry0 - thickness_px * 0.30
+    cx = 0.5 * (x0 + x1) - rx0 - thickness_px * 0.35
+    half_len = max(8.0, 0.49 * (x1 - x0))
     cv2.ellipse(
         mask,
         (int(round(cx)), int(round(cy))),
-        (int(round(half_len)), max(2, int(round(thickness_px * 0.52)))),
+        (int(round(half_len)), max(2, int(round(thickness_px * 0.72)))),
         0.0,
         0.0,
         360.0,
-        1.0,
+        0.82,
         -1,
         cv2.LINE_AA,
     )
-    blur_sig = max(1.0, thickness_px * 0.45)
-    mask = cv2.GaussianBlur(mask, (0, 0), blur_sig)
-    att = np.clip(mask * opacity, 0.0, 0.78)[..., None]
+    mask = cv2.GaussianBlur(mask, (0, 0), max(1.0, thickness_px * 0.42))
+
+    # Crisp dark contact crease directly under each steel wheel tread resting on the railhead
+    if wheel_contacts_x:
+        ao = np.zeros((rh, rw), dtype=f32)
+        for wx, w_rad in wheel_contacts_x:
+            lx = int(round(wx - rx0))
+            ly = int(round(rail_y - ry0 + max(0.5, thickness_px * 0.05)))
+            cv2.ellipse(
+                ao,
+                (lx, ly),
+                (max(3, int(round(w_rad * 0.62))), max(1, int(round(max(1.5, thickness_px * 0.18))))),
+                0.0,
+                0.0,
+                360.0,
+                1.0,
+                -1,
+                cv2.LINE_AA,
+            )
+        ao = cv2.GaussianBlur(ao, (0, 0), max(0.6, thickness_px * 0.14))
+        mask = np.clip(np.maximum(mask * opacity, ao * min(0.92, opacity + 0.16)), 0.0, 0.92)
+    else:
+        mask = np.clip(mask * opacity, 0.0, 0.85)
+
+    att = mask[..., None]
     c_sh = hex_to_linear(shadow_hex)[None, None, :]
     out = canvas_rgb.copy()
     patch = out[ry0:ry1, rx0:rx1]
@@ -147,14 +177,13 @@ def _draw_wheel_well_backing(
     rx0 = max(0, int(math.floor(min(xs) - max_r * 1.1)))
     rx1 = min(w, int(math.ceil(max(xs) + max_r * 1.1)))
     ry0 = max(0, int(math.floor(chassis_top_y)))
-    ry1 = min(h, int(math.ceil(rail_y - max_r * 0.15)))
+    ry1 = min(h, int(math.ceil(rail_y - max_r * 0.12)))
     if rx1 <= rx0 or ry1 <= ry0:
         return canvas_rgb
 
     rw, rh = rx1 - rx0, ry1 - ry0
     alpha = np.zeros((rh, rw), dtype=f32)
     for cx, cy, rad in centers_xy:
-        # Solid upper axle box & frame pocket behind upper 60% of each driver
         cv2.ellipse(
             alpha,
             (int(round(cx - rx0)), int(round(cy - ry0 - rad * 0.08))),
@@ -186,7 +215,6 @@ def _draw_articulated_rods(
     """Draw articulated side coupling rod, main connecting rod, and sliding crosshead via PyCairo ROI."""
     h, w = canvas_rgb.shape[:2]
     pins = [crank_pin_xy(c, crank_radius_px, wheel_angle_rad) for c in driver_centers]
-    # Drive main connecting rod from mid driver crankpin toward front brass cylinder
     mid_pin = pins[1]
     rod_len = max(20.0, abs(cylinder_front_x - driver_centers[1][0]) - crank_radius_px * 0.55)
     p_crank, p_cross = connecting_rod_endpoints(mid_pin, crosshead_y, rod_len, direction=1.0)
@@ -210,7 +238,6 @@ def _draw_articulated_rods(
     rod_thick = max(2.2, 6.2 * scale_ref)
     ink_w = max(0.9, 1.8 * scale_ref)
 
-    # 1. Fixed crosshead guide slide bar & reciprocating piston shaft into brass cylinder
     guide_x0 = p_crank[0] + rod_len * 0.62 - crank_radius_px * 1.15
     guide_x1 = cylinder_front_x
     draw_steel_rod_cel(
@@ -237,8 +264,6 @@ def _draw_articulated_rods(
         ink_width=ink_w * 0.85,
         draw_index=draw_index + 1,
     )
-
-    # 2. Horizontal side coupling rod spanning all three driving crankpins
     draw_steel_rod_cel(
         cel,
         _loc(pins[0]),
@@ -252,7 +277,6 @@ def _draw_articulated_rods(
         end_boss_radius=rod_thick * 0.72,
         draw_index=draw_index + 2,
     )
-    # Center driver boss on coupling rod
     draw_steel_rod_cel(
         cel,
         _loc(pins[1]),
@@ -266,8 +290,6 @@ def _draw_articulated_rods(
         end_boss_radius=rod_thick * 0.78,
         draw_index=draw_index + 3,
     )
-
-    # 3. Main connecting rod from mid crankpin forward to piston crosshead block
     draw_steel_rod_cel(
         cel,
         _loc(p_crank),
@@ -282,7 +304,6 @@ def _draw_articulated_rods(
         draw_index=draw_index + 4,
     )
 
-    # Crosshead slider block cleanly seated around `p_cross`
     bx, by = _loc(p_cross)
     bw, bh = max(4.0, rod_thick * 1.65), max(4.0, rod_thick * 1.45)
     block = np.array(
@@ -291,122 +312,179 @@ def _draw_articulated_rods(
     )
     cel.fill(block, "#b5a899", closed=True)
     cel.stroke_tapered(block, "#201d28", ink_w * 0.9, pressure_seed=draw_index + 9, closed=True)
-
     return cel.composite_onto(canvas_rgb)
+
+
+def _harmonize_sprite_atmosphere(
+    sprite_rgba: np.ndarray,
+    *,
+    haze_mix: float = 0.035,
+    haze_hex: str = "#8a6d6b",
+    soften_sigma: float = 0.0,
+) -> np.ndarray:
+    """Softly marry sharp cel ink/fills to golden-hour painted backgrounds via subtle dusk aerial veil."""
+    out = sprite_rgba.copy()
+    a = out[..., 3:4]
+    if haze_mix > 0.0:
+        c_haze = hex_to_linear(haze_hex)[None, None, :]
+        # Lift very dark shadows slightly toward warm atmospheric slate-rose matching distant background
+        out[..., :3] = out[..., :3] * (1.0 - haze_mix) + c_haze * (a * haze_mix)
+    if soften_sigma > 0.2:
+        out = cv2.GaussianBlur(out, (0, 0), soften_sigma)
+        out[..., :3] = np.clip(out[..., :3], 0.0, out[..., 3:4] + f32(1e-6))
+    return out.astype(f32)
 
 
 def render_locomotive_assembly(
     canvas_rgb: np.ndarray,
     assets: dict[str, np.ndarray],
     *,
-    loco_front_x: float,
-    rail_y: float,
-    travel_distance_px: float,
-    t_sec: float,
-    scale: float,
+    rail_path: GroundPath2D | None = None,
+    world_front_s_px: float | None = None,
+    cam_x_px: float = 0.0,
+    loco_front_x: float = 0.0,
+    rail_y: float = 0.0,
+    travel_distance_px: float = 0.0,
+    t_sec: float = 0.0,
+    scale: float = 1.0,
     draw_index: int = 0,
     with_coach: bool = True,
     suspension_bounce_px: float = 0.0,
     headlamp_intensity: float = 0.58,
     rim_strength: float = 0.24,
+    atmosphere_haze: float = 0.035,
+    soften_sigma: float = 0.35,
 ) -> tuple[np.ndarray, tuple[float, float]]:
-    """Composite Akatsuki No. 7 (optional trailing coach + spinning wheels + rods + lights).
-
-    Returns `(updated_linear_rgb, chimney_nozzle_xy)`.
-    """
+    """Composite Akatsuki No. 7 bound to `rail_path` (or explicit `(loco_front_x, rail_y)`), wheels firmly seated."""
     hull = assets["loco_hull"]
     wh_drv = assets["wheel_drive"]
     wh_pony = assets["wheel_pony"]
     lh, lw = hull.shape[:2]
 
-    loco_x0 = float(loco_front_x) - float(lw)
-    loco_y0 = float(rail_y) - float(LOCO_ANCHORS["rail_v"]) * float(lh)
-    r_drive = float(LOCO_ANCHORS["drive_radius_norm_h"]) * float(lh)
-    r_pony = float(LOCO_ANCHORS["pony_radius_norm_h"]) * float(lh)
+    r_drive_vis = loco_visible_drive_radius(lh)
+    r_pony_vis = float(lh) * float(LOCO_ANCHORS["pony_radius_norm_h"]) * float(LOCO_ANCHORS["pony_visible_frac"])
+    flange_sink = 1.6 * scale
 
-    theta_drive = wheel_angle_from_distance(travel_distance_px, r_drive)
-    theta_pony = wheel_angle_from_distance(travel_distance_px, r_pony)
+    if rail_path is not None and world_front_s_px is not None:
+        pose = solve_grounded_vehicle(
+            rail_path,
+            world_front_s_px,
+            cam_x_px=cam_x_px,
+            wheel_visible_radius_px=r_drive_vis,
+            contact_sink_px=flange_sink,
+        )
+        loco_front_x = pose.screen_front_x
+        effective_rail_y = pose.screen_rail_y
+        theta_drive = pose.wheel_angle_rad
+        travel_dist = float(world_front_s_px)
+    else:
+        effective_rail_y = float(rail_y) + flange_sink
+        travel_dist = float(travel_distance_px)
+        theta_drive = wheel_angle_from_distance(travel_dist, r_drive_vis)
+
+    loco_x0 = float(loco_front_x) - float(lw)
+    # Seat visible steel wheel tread bottom (`drivers_v * lh + r_drive_vis`) squarely onto `effective_rail_y`
+    loco_y0 = effective_rail_y - (float(LOCO_ANCHORS["drivers_v"]) * float(lh) + r_drive_vis)
+    theta_pony = wheel_angle_from_distance(travel_dist, r_pony_vis)
     ang_drv_deg = math.degrees(theta_drive)
     ang_pony_deg = math.degrees(theta_pony)
 
     out = canvas_rgb
 
-    # 1. Optional trailing vintage passenger coach coupled cleanly left of tender
-    coach_x0 = loco_x0
+    # 1. Optional trailing vintage passenger coach coupled via AttachedFollower along same rail path
     if with_coach and "coach" in assets:
         coach = assets["coach"]
         ch, cw = coach.shape[:2]
         gap = max(2.0, lw * 0.008)
-        coach_x0 = loco_x0 - float(cw) + gap
-        coach_y0 = float(rail_y) - COACH_RAIL_V * float(ch)
+        follower = AttachedFollower(coupling_gap_px=-gap)
+        if rail_path is not None and world_front_s_px is not None:
+            coach_front_s = follower.follower_arc_s(float(world_front_s_px) - float(lw))
+            coach_sample = rail_path.sample_at_s(coach_front_s)
+            coach_x0 = coach_sample.world_x - cam_x_px - float(cw)
+            coach_rail_y = coach_sample.world_y + flange_sink
+        else:
+            coach_x0 = loco_x0 - float(cw) + gap
+            coach_rail_y = effective_rail_y
+
+        coach_y0 = coach_rail_y - COACH_RAIL_V * float(ch)
+        c_r_vis = COACH_WHEEL_RADIUS_NORM_H * float(ch) * float(LOCO_ANCHORS["pony_visible_frac"])
+        coach_wheel_xs = [(coach_x0 + bu * float(cw), c_r_vis) for bu in COACH_BOGIE_US]
+
         out = paint_rail_contact_shadow(
             out,
             x0=coach_x0 + cw * 0.06,
             x1=coach_x0 + cw * 0.94,
-            rail_y=rail_y,
-            thickness_px=max(5.0, ch * 0.055),
-            opacity=0.54,
+            rail_y=coach_rail_y - flange_sink * 0.4,
+            thickness_px=max(5.0, ch * 0.060),
+            wheel_contacts_x=coach_wheel_xs,
+            opacity=0.68,
         )
+        coach_graded = _harmonize_sprite_atmosphere(coach, haze_mix=atmosphere_haze, soften_sigma=soften_sigma * scale)
         out = over_premult_roi(
             out,
-            coach,
+            coach_graded,
             int(round(coach_x0)),
-            int(round(coach_y0 + suspension_bounce_px * 0.65)),
+            int(round(coach_y0 + suspension_bounce_px * 0.55)),
         )
         if "coach_wheel" in assets:
             c_wh = assets["coach_wheel"]
-            c_r = COACH_WHEEL_RADIUS_NORM_H * float(ch)
-            c_deg = math.degrees(wheel_angle_from_distance(travel_distance_px, c_r))
-            for bu in COACH_BOGIE_US:
-                wx = coach_x0 + bu * float(cw)
-                wy = coach_y0 + COACH_BOGIE_V * float(ch) + suspension_bounce_px * 0.35
-                out = warp_sprite_to_roi(out, c_wh, center_xy=(wx, wy), pivot_norm=(0.5, 0.5), angle_deg=c_deg)
+            c_deg = math.degrees(wheel_angle_from_distance(travel_dist, c_r_vis))
+            # Wheels stay locked vertically onto railhead (`0` vertical bounce lift!)
+            wy_c = coach_rail_y - c_r_vis
+            for wx_c, _ in coach_wheel_xs:
+                out = warp_sprite_to_roi(out, c_wh, center_xy=(wx_c, wy_c), pivot_norm=(0.5, 0.5), angle_deg=c_deg)
 
-    # 2. Locomotive rail contact shadow + dark inner wheel-well backing
+    # 2. Locomotive rail contact shadow (AO creases directly beneath all 6 wheel treads + sleeper shadow)
+    drv_centers: list[tuple[float, float]] = [
+        (loco_x0 + float(u) * float(lw), effective_rail_y - r_drive_vis)
+        for u in LOCO_ANCHORS["drivers_u"]  # type: ignore[index]
+    ]
+    pony_centers: list[tuple[float, float]] = [
+        (loco_x0 + float(u) * float(lw), effective_rail_y - r_pony_vis)
+        for u in LOCO_ANCHORS["pony_u"]  # type: ignore[index]
+    ]
+    all_contacts = [(cx, r_drive_vis) for cx, _ in drv_centers] + [(cx, r_pony_vis) for cx, _ in pony_centers]
+
     out = paint_rail_contact_shadow(
         out,
         x0=loco_x0 + lw * 0.05,
         x1=loco_x0 + lw * 0.97,
-        rail_y=rail_y,
-        thickness_px=max(6.0, lh * 0.065),
-        opacity=0.62,
+        rail_y=effective_rail_y - flange_sink * 0.4,
+        thickness_px=max(6.0, lh * 0.072),
+        wheel_contacts_x=all_contacts,
+        opacity=0.74,
     )
 
-    drv_centers: list[tuple[float, float]] = [
-        (loco_x0 + float(u) * float(lw), loco_y0 + float(LOCO_ANCHORS["drivers_v"]) * float(lh))
-        for u in LOCO_ANCHORS["drivers_u"]  # type: ignore[index]
+    backing_list = [(cx, cy, r_drive_vis * 1.03) for cx, cy in drv_centers] + [
+        (cx, cy, r_pony_vis * 1.03) for cx, cy in pony_centers
     ]
-    pony_centers: list[tuple[float, float]] = [
-        (loco_x0 + float(u) * float(lw), loco_y0 + float(LOCO_ANCHORS["pony_v"]) * float(lh))
-        for u in LOCO_ANCHORS["pony_u"]  # type: ignore[index]
-    ]
-
-    backing_list = [(cx, cy, r_drive) for cx, cy in drv_centers] + [(cx, cy, r_pony) for cx, cy in pony_centers]
     out = _draw_wheel_well_backing(
         out,
         backing_list,
         chassis_top_y=loco_y0 + lh * 0.72 + suspension_bounce_px,
-        rail_y=rail_y,
+        rail_y=effective_rail_y,
     )
 
-    # 3. Rotating wheels (`pony/tender` + 3 large crimson-spoked driving wheels) seated cleanly on rails
+    # 3. Rotating wheels strictly tangent to near railhead (`0` vertical lift)
+    wh_pony_h = _harmonize_sprite_atmosphere(wh_pony, haze_mix=atmosphere_haze * 0.85, soften_sigma=soften_sigma * 0.7 * scale)
+    wh_drv_h = _harmonize_sprite_atmosphere(wh_drv, haze_mix=atmosphere_haze * 0.85, soften_sigma=soften_sigma * 0.7 * scale)
     for wx, wy in pony_centers:
-        out = warp_sprite_to_roi(out, wh_pony, center_xy=(wx, wy), pivot_norm=(0.5, 0.5), angle_deg=ang_pony_deg)
+        out = warp_sprite_to_roi(out, wh_pony_h, center_xy=(wx, wy), pivot_norm=(0.5, 0.5), angle_deg=ang_pony_deg)
     for wx, wy in drv_centers:
-        out = warp_sprite_to_roi(out, wh_drv, center_xy=(wx, wy), pivot_norm=(0.5, 0.5), angle_deg=ang_drv_deg)
+        out = warp_sprite_to_roi(out, wh_drv_h, center_xy=(wx, wy), pivot_norm=(0.5, 0.5), angle_deg=ang_drv_deg)
 
-    # 4. Locomotive hull body (with upper-right golden-hour rim light & slight suspension bounce)
-    hull_graded = hull
+    # 4. Locomotive hull body (sprung superstructure bounce, golden rim light, atmospheric haze integration)
+    hull_graded = _harmonize_sprite_atmosphere(hull, haze_mix=atmosphere_haze, soften_sigma=soften_sigma * scale)
     if rim_strength > 0.0:
         h_rgb = add_surface_rim_highlight(
-            hull[..., :3],
-            hull[..., 3],
+            hull_graded[..., :3],
+            hull_graded[..., 3],
             dir_xy=(0.75, -0.65),
             rim_hex="#ffcf82",
             width_px=max(1.2, 2.4 * (lw / 1000.0)),
             strength=rim_strength,
         )
-        hull_graded = np.dstack([np.clip(h_rgb, 0.0, hull[..., 3:4] + f32(1e-6)), hull[..., 3]]).astype(f32)
+        hull_graded = np.dstack([np.clip(h_rgb, 0.0, hull_graded[..., 3:4] + f32(1e-6)), hull_graded[..., 3]]).astype(f32)
     out = over_premult_roi(
         out,
         hull_graded,
@@ -415,7 +493,7 @@ def render_locomotive_assembly(
     )
 
     # 5. Articulated coupling rod, main connecting rod, and reciprocating piston crosshead
-    crank_r = r_drive * float(LOCO_ANCHORS["crank_radius_ratio"])
+    crank_r = r_drive_vis * float(LOCO_ANCHORS["crank_radius_ratio"])
     cross_y = loco_y0 + float(LOCO_ANCHORS["crosshead_v"]) * float(lh) + suspension_bounce_px * 0.65
     cyl_front_x = loco_x0 + float(LOCO_ANCHORS["cylinder_front_u"]) * float(lw)
     out = _draw_articulated_rods(

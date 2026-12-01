@@ -228,9 +228,10 @@ def render_steam_plume(
     lit_hex: str = "#ffe5be",
     mid_hex: str = "#e6cbbd",
     shadow_hex: str = "#686b8f",
+    ink_hex: str = "#3d3b54",
     opacity: float = 0.84,
 ) -> np.ndarray:
-    """Composite painterly golden-hour sunlit/indigo-shaded steam puffs inside a tight ROI."""
+    """Composite sculpted golden-hour anime gouache steam puffs inside a tight ROI."""
     if not specs or opacity <= 0.0:
         return canvas_rgb
     h, w = canvas_rgb.shape[:2]
@@ -238,21 +239,21 @@ def render_steam_plume(
     c_lit = hex_to_linear(lit_hex)
     c_mid = hex_to_linear(mid_hex)
     c_sh = hex_to_linear(shadow_hex)
+    c_ink = hex_to_linear(ink_hex)
 
-    # First pass: collect active puff clusters to compute bounded ROI
-    clusters: list[tuple[float, float, float, float, int]] = []
+    clusters: list[tuple[float, float, float, float, int, float]] = []
     min_x, min_y = nx, ny
     max_x, max_y = nx, ny
     for sp in specs:
         age = ((float(t_sec) / max(0.2, float(cycle_sec))) + sp.phase_offset) % 1.0
         px = nx + (sp.speed_x + wind_x_px_s) * age * scale + math.sin(age * math.tau + sp.seed) * sp.sway_amp * scale * age
         py = ny + sp.rise_y * (age ** 0.78) * scale + math.cos(age * math.pi * sp.sway_freq + sp.seed) * sp.sway_amp * 0.4 * scale
-        rad = sp.base_radius * scale * (0.48 + sp.grow_scale * (age ** 0.68))
-        alpha_p = math.sin(min(1.0, age / 0.14) * math.pi * 0.5) * ((1.0 - age) ** 1.15) * opacity
-        if alpha_p <= 0.02 or rad < 1.5:
+        rad = sp.base_radius * scale * (0.42 + sp.grow_scale * (age ** 0.65))
+        alpha_p = math.sin(min(1.0, age / 0.12) * math.pi * 0.5) * ((1.0 - age) ** 1.08) * opacity
+        if alpha_p <= 0.025 or rad < 1.5:
             continue
-        clusters.append((px, py, rad, alpha_p, sp.seed))
-        pad_r = rad * 2.1
+        clusters.append((px, py, rad, alpha_p, sp.seed, age))
+        pad_r = rad * 2.2
         min_x = min(min_x, px - pad_r)
         min_y = min(min_y, py - pad_r)
         max_x = max(max_x, px + pad_r)
@@ -269,30 +270,47 @@ def render_steam_plume(
         return canvas_rgb
 
     rw, rh = rx1 - rx0, ry1 - ry0
-    lobe_layer = np.zeros((rh, rw, 4), dtype=f32)
-    # Render back-to-front (largest/oldest puffs first, fresh bright chimney puffs last)
+    # Split fresh crisp anime cel billows from older softly dispersed wisps
+    fresh_layer = np.zeros((rh, rw, 4), dtype=f32)
+    trail_layer = np.zeros((rh, rw, 4), dtype=f32)
     clusters.sort(key=lambda item: item[2], reverse=True)
-    for px, py, rad, alpha_p, s_id in clusters:
+
+    for px, py, rad, alpha_p, s_id, age in clusters:
         lx, ly = px - rx0, py - ry0
-        # Three staggered painterly sub-lobes per puff: shaded belly, mid body, warm upper-right crown
-        lobes = (
-            (-rad * 0.24, rad * 0.18, rad * 0.82, c_sh, alpha_p * 0.78),
-            (0.0, 0.0, rad * 0.92, c_mid, alpha_p * 0.88),
-            (rad * 0.22, -rad * 0.20, rad * 0.68, c_lit, alpha_p * 0.94),
-        )
-        for ox_l, oy_l, lr, col_lin, a_l in lobes:
+        target = fresh_layer if age < 0.42 else trail_layer
+        # Multi-lobe cauliflower silhouette: crisp outer ink-tint ring (fresh), cool shaded belly, mid body, warm sun crown
+        lobes = [
+            (-rad * 0.26, rad * 0.19, rad * 0.86, c_sh, alpha_p * 0.84),
+            (-rad * 0.48, rad * 0.05, rad * 0.54, c_sh, alpha_p * 0.72),
+            (0.0, 0.0, rad * 0.92, c_mid, alpha_p * 0.90),
+            (rad * 0.34, -rad * 0.14, rad * 0.62, c_mid, alpha_p * 0.86),
+            (rad * 0.22, -rad * 0.24, rad * 0.66, c_lit, alpha_p * 0.95),
+            (-rad * 0.10, -rad * 0.32, rad * 0.44, c_lit, alpha_p * 0.88),
+        ]
+        # Subtle delicate painter's contour rim on fresh billowing exhaust close to chimney
+        if age < 0.36:
+            tmp_rim = np.zeros((rh, rw), dtype=f32)
+            for ox_l, oy_l, lr, _, _ in lobes[:3]:
+                ax_m = max(2, int(round(lr * 1.06)))
+                ax_n = max(2, int(round(lr * 0.90)))
+                cv2.ellipse(tmp_rim, (int(round(lx + ox_l)), int(round(ly + oy_l))), (ax_m, ax_n), float((s_id % 31) - 15), 0.0, 360.0, 1.0, max(1, int(round(1.5 * scale))), cv2.LINE_AA)
+            a_rim = tmp_rim * np.float32(alpha_p * 0.24 * (1.0 - age / 0.36))
+            inv_r = 1.0 - a_rim[..., None]
+            target[..., :3] = target[..., :3] * inv_r + c_ink[None, None, :] * a_rim[..., None]
+            target[..., 3:4] = a_rim[..., None] + target[..., 3:4] * inv_r
+
+        for sub_idx, (ox_l, oy_l, lr, col_lin, a_l) in enumerate(lobes):
             tmp = np.zeros((rh, rw), dtype=f32)
-            # Slightly irregular organic oval aspect
-            ax_major = max(2, int(round(lr * (1.08 + 0.08 * math.sin(s_id)))))
-            ax_minor = max(2, int(round(lr * (0.86 + 0.06 * math.cos(s_id)))))
-            ang = float((s_id % 35) - 17)
+            ax_major = max(2, int(round(lr * (1.08 + 0.09 * math.sin(s_id + sub_idx)))))
+            ax_minor = max(2, int(round(lr * (0.86 + 0.08 * math.cos(s_id + sub_idx)))))
+            ang = float(((s_id + sub_idx * 11) % 39) - 19)
             cv2.ellipse(tmp, (int(round(lx + ox_l)), int(round(ly + oy_l))), (ax_major, ax_minor), ang, 0.0, 360.0, 1.0, -1, cv2.LINE_AA)
             a_mask = tmp * np.float32(a_l)
             inv = 1.0 - a_mask[..., None]
-            lobe_layer[..., :3] = lobe_layer[..., :3] * inv + (col_lin[None, None, :] * a_mask[..., None])
-            lobe_layer[..., 3:4] = a_mask[..., None] + lobe_layer[..., 3:4] * inv
+            target[..., :3] = target[..., :3] * inv + (col_lin[None, None, :] * a_mask[..., None])
+            target[..., 3:4] = a_mask[..., None] + target[..., 3:4] * inv
 
-    blur_sig = max(0.8, 3.6 * scale)
-    lobe_layer = cv2.GaussianBlur(lobe_layer, (0, 0), blur_sig)
-    lobe_layer[..., :3] = np.clip(lobe_layer[..., :3], 0.0, lobe_layer[..., 3:4] + f32(1e-6))
-    return over_premult_roi(canvas_rgb, lobe_layer, rx0, ry0)
+    fresh_layer = cv2.GaussianBlur(fresh_layer, (0, 0), max(0.55, 1.15 * scale))
+    trail_layer = cv2.GaussianBlur(trail_layer, (0, 0), max(1.0, 2.75 * scale))
+    out = over_premult_roi(canvas_rgb, trail_layer, rx0, ry0)
+    return over_premult_roi(out, fresh_layer, rx0, ry0)

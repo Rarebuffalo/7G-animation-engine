@@ -29,6 +29,7 @@ from renderers.python2d.env_motion import (
     render_steam_plume,
     tracking_camera_x,
 )
+from renderers.python2d.spatial import GroundPath2D
 from ._train_rig import assets_prepared_dir, load_train_assets, render_locomotive_assembly
 
 
@@ -136,11 +137,12 @@ class Shot(BaseShot):
             compact_f16=True,
         )
 
-        rail_w = max(256, int(round(ctx.width * 2.2)))
         rail_h = max(128, int(round(ctx.height * 0.40)))
+        # Keep true source aspect ratio (1376x323) so wooden sleepers & railhead are never vertically stretched
+        rail_w = max(256, int(round(rail_h * (1376.0 / 323.0))))
         self._railbed_tile = ctx.cache.get_or_build(
-            "s02_rail_tile",
-            lambda: make_seamless_horizontal_tile(load_srgb_plate(pdir / "track_railbed.png", (rail_w, rail_h))),
+            "s02_rail_tile_v2",
+            lambda: make_seamless_horizontal_tile(load_srgb_plate(pdir / "track_railbed.png", (rail_w, rail_h)), overlap_frac=0.14),
             compact_f16=False,
         )
 
@@ -225,29 +227,31 @@ class Shot(BaseShot):
         )
         frame_rgb[rail_dst_y + feather_rows :] = rail_view[feather_rows:]
 
-        # Top edge of rail sits cleanly at ~10% down inside `track_railbed` crop
-        rail_y = float(rail_dst_y) + float(rail_h) * 0.095
+        # Verified gleaming near steel railhead sits cleanly at dy = 0.1510 * rail_h (`y = 1268` at 1080p)
+        rail_y = float(rail_dst_y) + float(rail_h) * 0.1510
+        rail_path = GroundPath2D([(0.0, rail_y), (12000.0 * ctx.scale, rail_y)])
 
-        # 5. Tracking hero locomotive ("Akatsuki No. 7") framed right-to-left with slight breathing lead
-        # Gentle forward nose creep (+18*scale across 3s) adds life to the camera rig without breaking track contact
-        loco_front_x = ctx.width * 0.96 + (14.0 * math.sin(t_sec * 0.9)) * ctx.scale
-        # Rhythmic rail-joint micro-jolt + cylinder steam stroke suspension heave
+        # 5. Tracking hero locomotive ("Akatsuki No. 7"): unified world arc distance drives BOTH position & wheels
+        creep_px = (14.0 * math.sin(t_sec * 0.9)) * ctx.scale
+        world_front_s = ctx.width * 0.96 + world_travel_px + creep_px
         joint_pulse = math.sin(t_sec * (math.tau / 0.92)) ** 6
-        bounce = (math.sin(t_sec * 16.5) * 1.4 + joint_pulse * 2.2) * ctx.scale
+        bounce = (math.sin(t_sec * 16.5) * 1.2 + joint_pulse * 1.9) * ctx.scale
 
         frame_rgb, chimney_xy = render_locomotive_assembly(
             frame_rgb,
             self._train_assets,
-            loco_front_x=loco_front_x,
-            rail_y=rail_y,
-            travel_distance_px=world_travel_px,
+            rail_path=rail_path,
+            world_front_s_px=world_front_s,
+            cam_x_px=cam_x,
             t_sec=t_sec,
             scale=ctx.scale,
             draw_index=local_frame,
             with_coach=False,
             suspension_bounce_px=bounce,
             headlamp_intensity=0.66,
-            rim_strength=0.26,
+            rim_strength=0.24,
+            atmosphere_haze=0.032,
+            soften_sigma=0.35,
         )
 
         # 6. Vigorous golden-hour exhaust plume sweeping backward over the cab & dusk sky

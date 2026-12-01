@@ -24,3 +24,11 @@
 - **Purposeful Cadence:** Pair smooth `on ones` camera pans/push-ins cleanly against crisp `on twos` / `on threes` cel action or mechanical holds (use `ones` selectively on impact/smear frames).
 - **No Frozen Idles:** Even quiet scenes breathe via ambient dust motes, flickering flame warmth, gentle secondary cloth/hair follow-through, or subtle anticipation/settle curves.
 - **0.25x Slow-Motion Rule:** Inspect sequential strips (`tools/still.py --sheet`) closely to catch foot slide, joint gap, popping line weights, or dead holds early.
+
+## 5. Spatial Consistency & Surface Contact Gate (Mandatory)
+For every scene placing characters, vehicles, furniture, or props in an environment, explicitly verify **both numerically and via visual diagnostic overlays (`near_rail`, floor plane, ground shadow)**:
+- **Ground & Surface Contact:** Visible tire treads, boots, or bases must rest cleanly on the true foreground surface line (account for transparent sprite margins; zero unexplained hover gaps).
+- **Consistent Perspective & Scale:** Match camera/ground-plane horizon tilt and elevation (distinguish near vs far rails or curb planes) without distorting sprites to mask misprojection.
+- **Attachment & Occlusion:** Attached elements (coaches, limbs, carried props) share a canonical parent/path coordinate; foreground grass, rails, or desks occlude lower contacts cleanly.
+- **Contact Shadows & Relative Motion:** Pair tight dark contact AO creases at actual touch points with directional cast shadows and slip-free motion (`Δθ = Δs / R`) relative to the true scrolled/stationary surface.
+- **Visual Proof Over Metrics:** A passing unit test does **not** prove physical integration; inspect start, mid, and end frame crops before approving.

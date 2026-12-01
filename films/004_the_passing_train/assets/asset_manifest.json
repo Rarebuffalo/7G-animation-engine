@@ -189,14 +189,14 @@
       "raw_path": "coach_and_wheel_sheet_raw.jpg",
       "prepared_path": "coach_carriage.png",
       "raw_sha256": "7e30a1b50ca1372edd10ff652bbe196db026900df2852cf0dabeeda2b6c3cd93",
-      "prep_sha256": "3398a69f7b99c90351f0b13735f82bc4eb59168acc581f8b1cd97af6ac392dac",
+      "prep_sha256": "07972f98e49658665ae6dbf236c8b7f84c3018025f0bb9ef8eb67660aa70965b",
       "width": 1033,
       "height": 496,
       "crop_box": [
         2,
-        2,
+        3,
         1031,
-        491
+        490
       ],
       "pivot": [
         0.5,
@@ -249,7 +249,7 @@
       "raw_path": "loco_side_hero_raw.jpg",
       "prepared_path": "loco_hull.png",
       "raw_sha256": "e185558324e822c64141a46cbd29ef11a89d58454596026d76eafa9bd2faeeb3",
-      "prep_sha256": "5c2930e2261181f0c19dce9a778e512534d324557c4f21a155c2ddc1a1777ae6",
+      "prep_sha256": "6eac17394165247886c96fa88a2d0dcfc526cfd6241dd7cb540b89fbe5901264",
       "width": 1354,
       "height": 512,
       "crop_box": [
