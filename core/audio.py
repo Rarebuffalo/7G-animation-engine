@@ -18,7 +18,7 @@ import numpy as np
 class AudioCue:
     """One declarative sound event synthesized into the 48 kHz mono soundtrack."""
 
-    kind: str  # "room_ambience" | "mech_click" | "celestial_chime"
+    kind: str  # "room_ambience" | "mech_click" | "celestial_chime" | "wind_ambience" | "steam_chuff" | "rail_clack" | "steam_whistle" | "steam_hiss"
     start_sec: float = 0.0
     duration_sec: float = 1.0
     gain: float = 0.25
@@ -91,6 +91,85 @@ def synthesize_soundtrack_wav(
             )
             sig = wave_sum * attack * decay * float(cue.gain)
             buf[s0:s1] += sig
+
+        elif cue.kind == "wind_ambience":
+            # Gentle golden-hour countryside wind with slow gust swells
+            rng = _seeded_rng(seed, f"wind_{idx}")
+            white = rng.standard_normal(n)
+            win_lo = max(24, int(sample_rate / 140))
+            win_hi = max(8, int(sample_rate / 420))
+            low_flow = np.convolve(white, np.ones(win_lo, dtype=np.float64) / float(win_lo), mode="same")
+            airy_bed = np.convolve(white, np.ones(win_hi, dtype=np.float64) / float(win_hi), mode="same")
+            bed = low_flow * 0.65 + (airy_bed - low_flow) * 0.35
+            bed = bed / max(1e-6, float(np.std(bed)))
+            gust = 0.62 + 0.38 * np.sin(2.0 * np.pi * 0.32 * t + 0.4) * np.sin(2.0 * np.pi * 0.13 * t + 1.1)
+            edge_env = np.minimum(1.0, t / 0.30) * np.minimum(1.0, (cue.duration_sec - t) / 0.35)
+            sig = bed * gust * np.clip(edge_env, 0.0, 1.0) * float(cue.gain)
+            buf[s0:s1] += sig
+
+        elif cue.kind == "steam_chuff":
+            # Crisp cylinder steam exhaust burst + warm low chest thump
+            rng = _seeded_rng(seed, f"chuff_{idx}")
+            white = rng.standard_normal(n)
+            win = max(6, int(sample_rate / max(320.0, float(cue.freq_hz) * 4.5)))
+            band = np.convolve(white, np.ones(win, dtype=np.float64) / float(win), mode="same")
+            band = band / max(1e-6, float(np.std(band)))
+            f0 = max(65.0, min(260.0, float(cue.freq_hz)))
+            thump = np.sin(2.0 * np.pi * f0 * np.exp(-t * 4.0) * t) * np.exp(-t * 16.0)
+            attack = np.clip(t / 0.018, 0.0, 1.0) ** 0.8
+            decay = np.exp(-t * 8.5)
+            sig = (band * 0.72 + thump * 0.38) * attack * decay * float(cue.gain)
+            buf[s0:s1] += sig
+
+        elif cue.kind == "rail_clack":
+            # Characteristic steel-wheel rail-joint double clack ("ba-dum")
+            rng = _seeded_rng(seed, f"clack_{idx}")
+            f0 = max(140.0, float(cue.freq_hz))
+            sig = np.zeros(n, dtype=np.float64)
+            for beat_offset, beat_scale in ((0.0, 1.0), (0.095, 0.78)):
+                tb = t - beat_offset
+                mask = tb >= 0.0
+                if not np.any(mask):
+                    continue
+                tv = tb[mask]
+                imp = rng.standard_normal(int(np.sum(mask))) * np.exp(-tv * 120.0)
+                ring = (
+                    0.55 * np.sin(2.0 * np.pi * f0 * tv) * np.exp(-tv * 42.0)
+                    + 0.35 * np.sin(2.0 * np.pi * (f0 * 2.15) * tv) * np.exp(-tv * 65.0)
+                )
+                att = np.minimum(1.0, tv / 0.002)
+                sig[mask] += (imp * 0.35 + ring * 0.75) * att * beat_scale
+            buf[s0:s1] += sig * float(cue.gain)
+
+        elif cue.kind == "steam_whistle":
+            # Warm antique brass steam locomotive chordal whistle with soft breathiness
+            rng = _seeded_rng(seed, f"whistle_{idx}")
+            f0 = max(180.0, float(cue.freq_hz))
+            breath = np.convolve(rng.standard_normal(n), np.ones(18, dtype=np.float64) / 18.0, mode="same")
+            breath = breath / max(1e-6, float(np.std(breath))) * 0.10
+            lfo = 1.0 + 0.006 * np.sin(2.0 * np.pi * 5.2 * t)
+            slide = 0.96 + 0.04 * np.clip(t / 0.14, 0.0, 1.0)
+            tone = (
+                0.52 * np.sin(2.0 * np.pi * f0 * slide * lfo * t)
+                + 0.30 * np.sin(2.0 * np.pi * (f0 * 1.25) * slide * lfo * t)
+                + 0.22 * np.sin(2.0 * np.pi * (f0 * 1.50) * slide * t)
+            )
+            env = np.clip(t / 0.10, 0.0, 1.0) * np.clip((cue.duration_sec - t) / 0.25, 0.0, 1.0)
+            sig = (tone + breath) * env * float(cue.gain)
+            buf[s0:s1] += sig
+
+        elif cue.kind == "steam_hiss":
+            # Pressurized cylinder valve steam release
+            rng = _seeded_rng(seed, f"hiss_{idx}")
+            white = rng.standard_normal(n)
+            win = max(4, int(sample_rate / 1800))
+            smooth = np.convolve(white, np.ones(win, dtype=np.float64) / float(win), mode="same")
+            sibilant = white - smooth * 0.72
+            sibilant = sibilant / max(1e-6, float(np.std(sibilant)))
+            env = np.clip(t / 0.04, 0.0, 1.0) * np.exp(-t * 2.4) * np.clip((cue.duration_sec - t) / 0.08, 0.0, 1.0)
+            sig = sibilant * env * float(cue.gain)
+            buf[s0:s1] += sig
+
         else:
             raise ValueError(f"Unknown AudioCue kind {cue.kind!r}")
 

@@ -15,6 +15,44 @@ def coupled_angle(t_sec: float, base_rpm: float, ratio: float = 1.0, phase_rad: 
     return phase_rad + t_sec * (base_rpm / 60.0) * math.tau * ratio
 
 
+def wheel_angle_from_distance(
+    distance_px: float,
+    wheel_radius_px: float,
+    initial_rad: float = 0.0,
+) -> float:
+    """Compute exact slip-free rolling wheel angle (radians) from linear track displacement."""
+    return float(initial_rad) + float(distance_px) / max(1e-6, float(wheel_radius_px))
+
+
+def crank_pin_xy(
+    wheel_center_xy: tuple[float, float],
+    crank_radius_px: float,
+    wheel_angle_rad: float,
+    phase_rad: float = 0.0,
+) -> tuple[float, float]:
+    """Return screen-space `(x, y)` coordinates of a crankpin mounted on a rotating driving wheel."""
+    a = float(wheel_angle_rad) + float(phase_rad)
+    return (
+        float(wheel_center_xy[0]) + float(crank_radius_px) * math.cos(a),
+        float(wheel_center_xy[1]) + float(crank_radius_px) * math.sin(a),
+    )
+
+
+def connecting_rod_endpoints(
+    crank_xy: tuple[float, float],
+    crosshead_y: float,
+    rod_length_px: float,
+    direction: float = 1.0,
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Solve horizontal slider-crank crosshead position `(x_cross, crosshead_y)` preserving rod length."""
+    cx, cy = float(crank_xy[0]), float(crank_xy[1])
+    dy = float(crosshead_y) - cy
+    L = max(abs(dy) + 1.0, float(rod_length_px))
+    dx = math.sqrt(max(0.0, L * L - dy * dy))
+    sign = 1.0 if direction >= 0.0 else -1.0
+    return (cx, cy), (cx + sign * dx, float(crosshead_y))
+
+
 def gear_outline_points(
     cx: float,
     cy: float,
@@ -304,3 +342,61 @@ def draw_curved_bracket_cel(
     shadow_poly = np.vstack([center, (center - normals * half)[::-1]])
     cel.shade_clipped(poly, shadow_poly, shadow_hex, alpha=0.82)
     cel.stroke_tapered(poly, ink_hex, ink_width, pressure_seed=draw_index + 55, closed=True)
+
+
+def draw_steel_rod_cel(
+    cel: LocalizedCel,
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    thickness: float,
+    *,
+    lit_hex: str,
+    shadow_hex: str,
+    rim_hex: str,
+    ink_hex: str,
+    ink_width: float,
+    end_boss_radius: float = 0.0,
+    draw_index: int = 0,
+) -> None:
+    """Draw a rigid straight locomotive coupling/connecting rod with end bosses and ink shading."""
+    x0, y0 = float(p0[0]), float(p0[1])
+    x1, y1 = float(p1[0]), float(p1[1])
+    dx, dy = x1 - x0, y1 - y0
+    seg_len = max(1e-4, math.hypot(dx, dy))
+    ux, uy = dx / seg_len, dy / seg_len
+    nx, ny = -uy, ux
+    # Ensure normal points downward in screen coordinates for underside shadow
+    if ny < 0.0:
+        nx, ny = -nx, -ny
+    half = max(1.0, float(thickness) * 0.5)
+
+    poly = np.array(
+        [
+            [x0 - nx * half, y0 - ny * half],
+            [x1 - nx * half, y1 - ny * half],
+            [x1 + nx * half, y1 + ny * half],
+            [x0 + nx * half, y0 + ny * half],
+        ],
+        dtype=np.float64,
+    )
+    cel.fill(poly, lit_hex, closed=True)
+    shadow_poly = np.array(
+        [
+            [x0 + nx * half * 0.12, y0 + ny * half * 0.12],
+            [x1 + nx * half * 0.12, y1 + ny * half * 0.12],
+            [x1 + nx * half, y1 + ny * half],
+            [x0 + nx * half, y0 + ny * half],
+        ],
+        dtype=np.float64,
+    )
+    cel.shade_clipped(poly, shadow_poly, shadow_hex, alpha=0.80)
+    top_edge = np.array([[x0 - nx * (half * 0.65), y0 - ny * (half * 0.65)], [x1 - nx * (half * 0.65), y1 - ny * (half * 0.65)]])
+    cel.stroke_tapered(top_edge, rim_hex, max(0.8, ink_width * 0.55), alpha=0.72, pressure_seed=draw_index + 17)
+    cel.stroke_tapered(poly, ink_hex, ink_width, pressure_seed=draw_index + 33, closed=True)
+
+    if end_boss_radius > 0.5:
+        ang = np.linspace(0.0, math.tau, 16, endpoint=False)
+        for idx, (bx, by) in enumerate(((x0, y0), (x1, y1))):
+            boss = np.column_stack([bx + end_boss_radius * np.cos(ang), by + end_boss_radius * np.sin(ang)])
+            cel.fill(boss, lit_hex, closed=True)
+            cel.stroke_tapered(boss, ink_hex, ink_width * 0.85, pressure_seed=draw_index + 70 + idx, closed=True)

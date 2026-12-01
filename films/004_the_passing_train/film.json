@@ -1,0 +1,60 @@
+{
+  "id": "004_the_passing_train",
+  "title": "The Passing Train",
+  "seed": 9401,
+  "fps": 24,
+  "base_resolution": [1080, 1920],
+  "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
+  "shots": [
+    {
+      "id": "s01_approaching_train",
+      "module": "shots.s01_approaching_train",
+      "frames": 72,
+      "seed_offset": 1,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/bg_wide_valley.png",
+        "assets/prepared/fg_wide_hillside.png",
+        "assets/prepared/cloud_left.png",
+        "assets/prepared/cloud_right.png",
+        "assets/prepared/fg_meadow_grass.png",
+        "assets/prepared/loco_hull.png",
+        "assets/prepared/loco_wheel_drive.png",
+        "assets/prepared/loco_wheel_pony.png",
+        "assets/prepared/coach_carriage.png"
+      ],
+      "params": {
+        "camera_mode": "locked",
+        "travel_dir": 1.0,
+        "train_speed_px_s": 500.0,
+        "wind_amp_px": 11.0,
+        "cloud_speed_px_s": 14.0
+      }
+    },
+    {
+      "id": "s02_travelling_alongside",
+      "module": "shots.s02_travelling_alongside",
+      "frames": 72,
+      "seed_offset": 2,
+      "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
+      "assets": [
+        "assets/prepared/track_sky.png",
+        "assets/prepared/track_far_hills.png",
+        "assets/prepared/track_railbed.png",
+        "assets/prepared/cloud_left.png",
+        "assets/prepared/cloud_right.png",
+        "assets/prepared/fg_meadow_grass.png",
+        "assets/prepared/loco_hull.png",
+        "assets/prepared/loco_wheel_drive.png",
+        "assets/prepared/loco_wheel_pony.png",
+        "assets/prepared/coach_carriage.png"
+      ],
+      "params": {
+        "camera_mode": "tracking",
+        "travel_dir": 1.0,
+        "track_speed_px_s": 540.0,
+        "wind_amp_px": 14.0
+      }
+    }
+  ]
+}

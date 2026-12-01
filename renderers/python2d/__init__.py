@@ -15,11 +15,15 @@ from renderers.python2d.lighting import (
     render_dust_motes,
 )
 from renderers.python2d.mech import (
+    connecting_rod_endpoints,
     coupled_angle,
+    crank_pin_xy,
     draw_cel_gear,
     draw_curved_bracket_cel,
     draw_engraved_ring_cel,
+    draw_steel_rod_cel,
     gear_outline_points,
+    wheel_angle_from_distance,
 )
 from renderers.python2d.paint import (
     fbm_multiscale,
@@ -38,6 +42,8 @@ from renderers.python2d.primitives import (
     sample_particle_specs,
 )
 from renderers.python2d.timing import (
+    cycle_index,
+    cycle_phase,
     ease_in_out_cubic,
     ease_out_cubic,
     keyed_scalar,
@@ -63,13 +69,18 @@ __all__ = [
     "build_gradient_grid_plate",
     "catmull_rom_spline",
     "configure_native_threads",
+    "connecting_rod_endpoints",
     "coupled_angle",
+    "crank_pin_xy",
+    "cycle_index",
+    "cycle_phase",
     "disc_aperture_kernel",
     "draw_cel_gear",
     "draw_curved_bracket_cel",
     "draw_engraved_ring_cel",
     "draw_mechanical_gear",
     "draw_seeded_particles",
+    "draw_steel_rod_cel",
     "ease_in_out_cubic",
     "ease_out_cubic",
     "fbm_multiscale",
@@ -89,6 +100,7 @@ __all__ = [
     "sample_particle_specs",
     "smoothstep",
     "voronoi_blocks",
+    "wheel_angle_from_distance",
 ]
 
 _LAZY_ASSET_ATTRS = frozenset({"load_rgba_asset", "load_srgb_plate", "resize_premult_rgba"})

@@ -46,6 +46,11 @@ CAPABILITY_REGISTRY: dict[str, CapabilitySpec] = {
         module="renderers.python2d.rig",
         description="Lightweight 2D parent-child FK hierarchy, drawing substitutions & pose sequencing.",
     ),
+    "env_motion": CapabilitySpec(
+        name="env_motion",
+        module="renderers.python2d.env_motion",
+        description="Deterministic multiplane parallax, localized ROI wind sway, and drifting steam plumes.",
+    ),
 }
 
 

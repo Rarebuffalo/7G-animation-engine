@@ -1,0 +1,62 @@
+{
+  "film_id": "004_the_passing_train",
+  "fps": 24,
+  "resolution": [1080, 1920],
+  "style_pack": "cel",
+  "shots": [
+    {
+      "id": "s01_approaching_train",
+      "frames": 72,
+      "purpose": "Wide locked-camera golden-hour valley establishing shot: stationary camera proves environmental life as clouds drift, foreground wildflower meadow ripples in gusts, and Akatsuki No. 7 plus coach puff left-to-right across the stone embankment.",
+      "camera": {
+        "eye_start": [0.0, -10.0, 2.4],
+        "eye_end": [0.0, -10.0, 2.4],
+        "target": [0.0, 0.0, 1.8],
+        "fov_deg": 42.0
+      },
+      "layers": [
+        "far_sky_and_drifting_clouds",
+        "far_golden_hills_valley",
+        "mid_rail_embankment_poles",
+        "train_locomotive_coach_wheels",
+        "steam_exhaust_plume",
+        "near_wind_sway_meadow_grass"
+      ],
+      "lighting": "Late golden-hour upper-right sunlight (#ffba66) against slate-violet shadows (#2b3054); warm amber locomotive headlamp beam and firebox glint.",
+      "exposure": 1,
+      "audio_cues": [
+        "countryside_wind_ambience (0.0-6.0s)",
+        "distant_steam_chug_cadence (0.4-3.0s)",
+        "far_brass_whistle_call (0.85s)",
+        "rail_joint_clacks (synced to embankment passage)"
+      ]
+    },
+    {
+      "id": "s02_travelling_alongside",
+      "frames": 72,
+      "purpose": "Closer side-on tracking composition riding alongside Akatsuki No. 7 (+X travel): coupled spoked wheels rotate without slip, piston crosshead and coupling/main rods articulate smoothly, exhaust trails backward in breeze, and 5 depth tiers scroll at physically distinct parallax speeds.",
+      "camera": {
+        "eye_start": [0.0, -4.5, 1.35],
+        "eye_end": [12.0, -4.5, 1.35],
+        "target": [0.0, 0.0, 1.25],
+        "fov_deg": 38.0
+      },
+      "layers": [
+        "far_sky_clouds_parallax_008x",
+        "far_hills_cypress_parallax_026x",
+        "mid_countryside_poles_parallax_065x",
+        "track_ballast_sleepers_rail_100x",
+        "loco_chassis_wheels_rods_steam",
+        "near_bokeh_grass_parallax_145x"
+      ],
+      "lighting": "Strong low golden-hour rim light catching upper-right boiler dome, brass bands, steel wheel tires, and glowing steam edges over deep indigo shadows.",
+      "exposure": 1,
+      "audio_cues": [
+        "heavy_steam_chuff_beats (4 beats/rev synced to wheel phase)",
+        "metallic_rod_clink_and_rail_clacks (synced to crankpin & rail-joint timing)",
+        "steam_cylinder_hiss (1.35s, 2.35s relative)",
+        "rush_of_evening_wind (0.0-3.0s)"
+      ]
+    }
+  ]
+}

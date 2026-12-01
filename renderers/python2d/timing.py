@@ -42,3 +42,20 @@ def keyed_scalar(frame_or_t: float, keyframes: Sequence[tuple[float, float]]) ->
             u = smoothstep(t0, t1, frame_or_t)
             return float(v0 + (v1 - v0) * u)
     return float(keyframes[-1][1])
+
+
+def cycle_phase(frame_or_t: float, period: float, phase: float = 0.0) -> float:
+    """Return normalized repeating cycle position in [0.0, 1.0)."""
+    if period <= 0.0:
+        raise ValueError(f"period must be > 0, got {period}")
+    return ((float(frame_or_t) / float(period)) + float(phase)) % 1.0
+
+
+def cycle_index(local_frame: int, cycle_len: int, exposure: int = 1, offset: int = 0) -> int:
+    """Return deterministic looping drawing index in [0, cycle_len) honoring twos/threes hold exposure."""
+    if cycle_len < 1:
+        raise ValueError(f"cycle_len must be >= 1, got {cycle_len}")
+    if exposure < 1:
+        raise ValueError(f"exposure must be >= 1, got {exposure}")
+    held = int(local_frame) // int(exposure)
+    return (held + int(offset)) % int(cycle_len)
