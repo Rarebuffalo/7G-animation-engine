@@ -1,0 +1,43 @@
+{
+  "exec_profile": "laptop",
+  "hero_1080p_count": 7,
+  "hero_1080p_render_sec": 15.285,
+  "hero_cpu_temp_before_c": 85.5,
+  "hero_cpu_temp_after_c": 92.2,
+  "preview_540x960": {
+    "silent_mp4": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/dist/003_astronomer_discovery_preview.mp4",
+    "sound_mp4": "/home/Krishna-Singh/7g-animation-engine/films/003_astronomer_discovery/review/v025_1/003_astronomer_discovery_preview_sound.mp4",
+    "assemble_sec": 17.065,
+    "decoded_frames_silent": 120,
+    "decoded_frames_sound": 120,
+    "duration_sec": 4.999,
+    "peak_pss_mb": 1125.33,
+    "peak_rss_mb": 1156.91,
+    "min_system_avail_mb": 5582.27,
+    "cpu_temp_before_c": 92.2,
+    "cpu_temp_after_c": 92.0,
+    "shots": [
+      {
+        "shot_id": "s01_concentration",
+        "frames": 36,
+        "cached": true,
+        "elapsed_sec": 0.165,
+        "peak_pss_mb": 0.0
+      },
+      {
+        "shot_id": "s02_anticipation_turn",
+        "frames": 48,
+        "cached": false,
+        "elapsed_sec": 15.213,
+        "peak_pss_mb": 1122.36
+      },
+      {
+        "shot_id": "s03_reaction_wonder",
+        "frames": 36,
+        "cached": true,
+        "elapsed_sec": 0.222,
+        "peak_pss_mb": 0.0
+      }
+    ]
+  }
+}

@@ -13,6 +13,11 @@
         "15-18f: Natural 4-frame eye blink drawing substitution",
         "19-35f: Resumes focused study; subtle mechanical brass click at f34 (1.42s)"
       ],
+      "exposure_sheet": [
+        {"frames": [0, 14], "drawing": "study", "expression": "focused", "exposure": "threes", "action": "Quiet manuscript study + breathing", "secondary": "Scarf trails breathing by 3f", "sound_cue": "room_ambience (0.0s)"},
+        {"frames": [15, 18], "drawing": "blink", "expression": "eyes_closed", "exposure": "ones", "action": "Natural 4f blink", "secondary": "Subtle chest settle", "sound_cue": null},
+        {"frames": [19, 35], "drawing": "study", "expression": "focused", "exposure": "threes", "action": "Resume study; hear brass click at f34", "secondary": "Scarf trails breathing by 3f", "sound_cue": "mech_click (1.42s)"}
+      ],
       "audio_cues": ["room_ambience (0.0-5.0s)", "mech_click (1.42s)"]
     },
     {
@@ -21,12 +26,22 @@
       "time_span_sec": [1.5, 3.5],
       "framing": "Medium close-up, desk foreground, warm golden glow entering from right",
       "acting_beats": [
-        "0-5f: Settle from mechanical click",
-        "6-15f: Eye-lead anticipation (irises flick right toward light) + slight downward shoulder recoil",
-        "16-23f: Intermediate perspective head-turn breakdown (pose_02_turn_mid, on twos/ones peak)",
-        "24-47f: Settle into turned alert wonder (pose_03_turn_wonder) with 3-frame scarf follow-through & golden rim sweep"
+        "0-4f: Concentration hold right after mechanical click",
+        "5-9f: Eye-lead anticipation (irises flick right toward sound/light)",
+        "10-15f: Head lifts alertly while torso dips down-left in anticipation recoil",
+        "16-20f: Straight-on front-facing breakdown drawing (0-deg yaw, eyes leading right)",
+        "21-25f: 3/4-right turn breakdown as golden glow illuminates cheek and hair",
+        "26-47f: Settle into wonder pose with 3-frame scarf follow-through"
       ],
-      "audio_cues": ["mech_click_echo (1.68s)", "celestial_chime_swell (2.30s)"]
+      "exposure_sheet": [
+        {"frames": [0, 4], "drawing": "study", "expression": "focused", "exposure": "twos", "action": "Reaction latency post-click", "secondary": "Subtle breathing", "sound_cue": "mech_click_echo (1.58s)"},
+        {"frames": [5, 9], "drawing": "anticipation", "expression": "eyes_right", "exposure": "twos", "action": "Gaze flicks sideways right before head moves", "secondary": "Still shoulder hold", "sound_cue": null},
+        {"frames": [10, 15], "drawing": "alert_up", "expression": "brows_alert", "exposure": "twos", "action": "Head lifts + down-left anticipation dip", "secondary": "Scarf lags dip by 2f", "sound_cue": null},
+        {"frames": [16, 20], "drawing": "turn_front", "expression": "eyes_lead_right", "exposure": "ones", "action": "0-deg front-facing head-turn breakdown on upward arc", "secondary": "Hair/scarf turn momentum", "sound_cue": "celestial_chime (2.15s)"},
+        {"frames": [21, 25], "drawing": "turn_mid", "expression": "alert_right", "exposure": "ones", "action": "3/4-right perspective turn toward golden glow", "secondary": "Scarf trails turn", "sound_cue": null},
+        {"frames": [26, 47], "drawing": "turn_wonder", "expression": "wonder", "exposure": "twos", "action": "Settle into wide-eyed wonder facing light", "secondary": "Scarf settles 3f after torso", "sound_cue": null}
+      ],
+      "audio_cues": ["mech_click_echo (1.58s)", "celestial_chime_swell (2.15s)"]
     },
     {
       "id": "s03_reaction_wonder",
@@ -34,8 +49,12 @@
       "time_span_sec": [3.5, 5.0],
       "framing": "Intimate close-up against shallow-DOF stone/bookshelf & warm right golden glow",
       "acting_beats": [
-        "0-9f: Settle from turn into closer wonder framing",
-        "10-35f: Parted-lip curiosity & wonder hold with breathing, soft eye catchlight shimmer, and golden light pulse"
+        "0-9f: Lean-in settle into closer wonder framing",
+        "10-35f: Parted-lip curiosity & wonder hold with breathing, golden eye catchlights, and warm pulse"
+      ],
+      "exposure_sheet": [
+        {"frames": [0, 9], "drawing": "reaction_closeup", "expression": "curious_wonder", "exposure": "twos", "action": "Soft forward lean-in", "secondary": "Warm rim pulse", "sound_cue": null},
+        {"frames": [10, 35], "drawing": "reaction_closeup", "expression": "wonder_catchlights", "exposure": "twos", "action": "Steady wonder hold + breathing", "secondary": "Golden eye catchlights + dust", "sound_cue": "celestial_chime_tail (3.5-5.0s)"}
       ],
       "audio_cues": ["celestial_chime_tail (3.5-5.0s)"]
     }

@@ -124,6 +124,36 @@
       "alpha_valid": true
     },
     {
+      "id": "rig_head_alert_up",
+      "kind": "cutout",
+      "raw_path": "pose_01b_alert_up_raw.png",
+      "prepared_path": "rig_head_alert_up.png",
+      "raw_sha256": "ee109263244360cdf19d3f42f0d8281f6157bda1b3af50c6f2e57e3da11d89af",
+      "prep_sha256": "5552cffc326cedb538780c9469d48dc5eb753255945dedf1ac0ef72526b8331a",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        248,
+        15,
+        428,
+        462
+      ],
+      "pivot": [
+        0.49,
+        0.475
+      ],
+      "z_order": 24,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
       "id": "rig_head_anticipation",
       "kind": "cutout",
       "raw_path": "pose_01_anticipation_raw.png",
@@ -364,6 +394,36 @@
       "alpha_valid": true
     },
     {
+      "id": "pose_01b_alert_up",
+      "kind": "cutout",
+      "raw_path": "pose_01b_alert_up_raw.png",
+      "prepared_path": "pose_01b_alert_up.png",
+      "raw_sha256": "ee109263244360cdf19d3f42f0d8281f6157bda1b3af50c6f2e57e3da11d89af",
+      "prep_sha256": "c9ecc02f88cdf5a983970ae270838da815f292444b342ad9e1ee82c243405451",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        34,
+        15,
+        770,
+        905
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
+      "alpha_valid": true
+    },
+    {
       "id": "pose_02_turn_mid",
       "kind": "cutout",
       "raw_path": "char_astronomer_ref_sheet_raw.png",
@@ -391,6 +451,36 @@
       ],
       "icc_converted": false,
       "matte_mode": "border_flood",
+      "alpha_valid": true
+    },
+    {
+      "id": "pose_02a_turn_front",
+      "kind": "cutout",
+      "raw_path": "pose_02a_turn_front_raw.png",
+      "prepared_path": "pose_02a_turn_front.png",
+      "raw_sha256": "8c9828a880fcdb1971f59f4f1dad41b32d8544fb92e6ad0d6cad7318807d4ae2",
+      "prep_sha256": "cb72f0cfddb4bf5cc092cc081478e9824657552a911e4ec3e982997a51be3b21",
+      "width": 920,
+      "height": 920,
+      "crop_box": [
+        95,
+        33,
+        732,
+        861
+      ],
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "z_order": 25,
+      "overscan_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icc_converted": false,
+      "matte_mode": "hsv_chroma",
       "alpha_valid": true
     },
     {

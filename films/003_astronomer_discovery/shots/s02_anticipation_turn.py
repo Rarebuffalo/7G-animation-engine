@@ -1,8 +1,10 @@
-"""Shot 2: Anticipation & Turn (1.5–3.5s / 48f) — supports Approach A (pose_sub) vs Approach B (cutout_rig)."""
+"""Shot 2: Anticipation & Turn (1.5–3.5s / 48f) — Xsheet pose-to-pose + FK secondary motion."""
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -14,6 +16,7 @@ from renderers.python2d import ease_in_out_cubic, load_rgba_asset, load_srgb_pla
 from renderers.python2d.rig import (
     RigDrawing,
     RigNode,
+    exposure_schedule_from_xsheet,
     render_rig_to_frame,
     select_pose_by_frame,
     warp_sprite_to_roi,
@@ -29,6 +32,35 @@ from shots._common import (
     paint_character_wall_shadow,
 )
 
+_DEFAULT_SCHEDULE: tuple[tuple[int, str], ...] = (
+    (0, "study"),
+    (5, "anticipation"),
+    (10, "alert_up"),
+    (16, "turn_front"),
+    (21, "turn_mid"),
+    (26, "turn_wonder"),
+)
+_LEGACY_V025_SCHEDULE: tuple[tuple[int, str], ...] = (
+    (0, "study"),
+    (6, "anticipation"),
+    (16, "turn_mid"),
+    (24, "turn_wonder"),
+)
+
+
+def _load_s02_xsheet_schedule() -> tuple[tuple[int, str], ...]:
+    ss_path = Path(__file__).resolve().parent.parent / "docs" / "shot_sheet.json"
+    if not ss_path.exists():
+        return _DEFAULT_SCHEDULE
+    try:
+        data = json.loads(ss_path.read_text(encoding="utf-8"))
+        for row in data.get("shots", []):
+            if row.get("id") == "s02_anticipation_turn" and row.get("exposure_sheet"):
+                return exposure_schedule_from_xsheet(row["exposure_sheet"], key="drawing")
+    except (OSError, ValueError, json.JSONDecodeError):
+        pass
+    return _DEFAULT_SCHEDULE
+
 
 class Shot(BaseShot):
     def __init__(self) -> None:
@@ -36,10 +68,9 @@ class Shot(BaseShot):
         self._params: dict[str, Any] = {}
         self._bg_plate: np.ndarray | None = None
         self._fg_desk: np.ndarray | None = None
-        # Approach A full poses
         self._poses: dict[str, np.ndarray] = {}
-        # Approach B modular cut-out rig parts
         self._rig_parts: dict[str, np.ndarray] = {}
+        self._schedule: tuple[tuple[int, str], ...] = _DEFAULT_SCHEDULE
         self._dust_specs: tuple[tuple[float, float, float, float, float], ...] = ()
 
     def setup(self, ctx: RenderContext, params: dict[str, Any]) -> None:
@@ -57,6 +88,8 @@ class Shot(BaseShot):
         self._poses = {
             "study": ctx.cache.get_or_build("s02_pose_study", lambda: load_rgba_asset(pdir / "pose_01_study.png", sz_920), compact_f16=True),
             "anticipation": ctx.cache.get_or_build("s02_pose_ant", lambda: load_rgba_asset(pdir / "pose_01_anticipation.png", sz_920), compact_f16=True),
+            "alert_up": ctx.cache.get_or_build("s02_pose_alert_up", lambda: load_rgba_asset(pdir / "pose_01b_alert_up.png", sz_920), compact_f16=True),
+            "turn_front": ctx.cache.get_or_build("s02_pose_turn_front", lambda: load_rgba_asset(pdir / "pose_02a_turn_front.png", sz_920), compact_f16=True),
             "turn_mid": ctx.cache.get_or_build("s02_pose_mid", lambda: load_rgba_asset(pdir / "pose_02_turn_mid.png", sz_mid), compact_f16=True),
             "turn_wonder": ctx.cache.get_or_build("s02_pose_wonder", lambda: load_rgba_asset(pdir / "pose_03_turn_wonder.png", sz_920), compact_f16=True),
         }
@@ -65,11 +98,12 @@ class Shot(BaseShot):
             "scarf_study": ctx.cache.get_or_build("s02_rig_ss", lambda: load_rgba_asset(pdir / "rig_scarf_study.png", sz_920), compact_f16=True),
             "head_study": ctx.cache.get_or_build("s02_rig_hs", lambda: load_rgba_asset(pdir / "rig_head_study.png", sz_920), compact_f16=True),
             "head_ant": ctx.cache.get_or_build("s02_rig_ha", lambda: load_rgba_asset(pdir / "rig_head_anticipation.png", sz_920), compact_f16=True),
+            "head_alert_up": ctx.cache.get_or_build("s02_rig_hau", lambda: load_rgba_asset(pdir / "rig_head_alert_up.png", sz_920), compact_f16=True),
             "torso_turn": ctx.cache.get_or_build("s02_rig_tt", lambda: load_rgba_asset(pdir / "rig_torso_turn.png", sz_920), compact_f16=True),
             "scarf_turn": ctx.cache.get_or_build("s02_rig_st", lambda: load_rgba_asset(pdir / "rig_scarf_turn.png", sz_920), compact_f16=True),
-            "head_mid": ctx.cache.get_or_build("s02_rig_hm", lambda: load_rgba_asset(pdir / "rig_head_turn_mid.png", sz_mid), compact_f16=True),
             "head_wonder": ctx.cache.get_or_build("s02_rig_hw", lambda: load_rgba_asset(pdir / "rig_head_wonder.png", sz_920), compact_f16=True),
         }
+        self._schedule = _LEGACY_V025_SCHEDULE if params.get("legacy_v025_schedule") else _load_s02_xsheet_schedule()
         self._dust_specs = make_dust_specs(ctx, count=28, tag="s02")
 
     def frame(self, local_frame: int, ctx: RenderContext) -> np.ndarray:
@@ -78,11 +112,12 @@ class Shot(BaseShot):
         t_cam = ctx.time_sec(local_frame)
         progress = ease_in_out_cubic(local_frame / max(1.0, float(ctx.shot_frames - 1)))
 
+        # Restrained camera push so character acting carries the shot
         zoom_start = float(self._params.get("zoom_start", 1.0))
-        zoom_end = float(self._params.get("zoom_end", 1.045))
+        zoom_end = float(self._params.get("zoom_end", 1.04))
         zoom = zoom_start + (zoom_end - zoom_start) * progress
-        focus_u = 0.44 + 0.14 * progress
-        focus_v = 0.42 - 0.04 * progress
+        focus_u = 0.45 + 0.11 * progress
+        focus_v = 0.42 - 0.03 * progress
 
         frame_rgb, ox, oy, cw, ch = crop_zoom_plate(
             self._bg_plate, ctx.width, ctx.height, zoom, focus_u=focus_u, focus_v=focus_v
@@ -97,34 +132,34 @@ class Shot(BaseShot):
         glow_flicker = 0.94 + 0.08 * math.sin(t_cam * 6.5)
         right_glow = float(glow_t * 0.62 * glow_flicker)
 
-        # Exposure timing: hold on twos, except rapid turn breakdown (f14..f26) on ones for crisp arc!
+        # Exposure timing: hold on twos, except the 12-frame turn breakdown (f14..f26) on ones for clean arcs
         if 14 <= local_frame <= 26:
             draw_f = local_frame
         else:
             draw_f = st.draw_index(local_frame, role="prop")
 
-        # Anticipation dip -> curved upward arc -> settle into wonder
-        # f0-5: calm; f6-15: eye flick right + down-left dip; f16-23: turn_mid arc; f24-47: turn_wonder settle
-        if draw_f < 6:
+        legacy_mode = bool(self._params.get("legacy_v025_schedule", False))
+        # Motion arc: f0-4 calm -> f5-15 eye-lead & down-left recoil -> f16-25 curved turn arc -> f26-47 settle
+        if draw_f < 5:
             dx_px, dy_px, torso_deg = 0.0, 0.0, 0.0
         elif draw_f < 16:
-            u = ease_in_out_cubic((draw_f - 6) / 9.0)
-            dx_px = -8.0 * ctx.scale * math.sin(u * math.pi * 0.85)
-            dy_px = 11.0 * ctx.scale * math.sin(u * math.pi * 0.85)
-            torso_deg = -2.2 * math.sin(u * math.pi * 0.85)
-        elif draw_f < 24:
-            u = ease_in_out_cubic((draw_f - 16) / 7.0)
-            dx_px = (-6.0 + 18.0 * u) * ctx.scale
-            dy_px = (-7.0 * math.sin(u * math.pi)) * ctx.scale
-            torso_deg = -1.5 + 3.8 * u
+            u = ease_in_out_cubic((draw_f - 5) / 10.0)
+            dx_px = -7.5 * ctx.scale * math.sin(u * math.pi * 0.85)
+            dy_px = 9.5 * ctx.scale * math.sin(u * math.pi * 0.85)
+            torso_deg = -1.9 * math.sin(u * math.pi * 0.85)
+        elif draw_f < 26:
+            u = ease_in_out_cubic((draw_f - 16) / 9.0)
+            dx_px = (-5.5 + 16.5 * u) * ctx.scale
+            dy_px = (-6.5 * math.sin(u * math.pi)) * ctx.scale
+            torso_deg = -1.2 + 3.4 * u
         else:
-            u = ease_in_out_cubic(min(1.0, (draw_f - 24) / 14.0))
+            u = ease_in_out_cubic(min(1.0, (draw_f - 26) / 14.0))
             overshoot = math.sin(u * math.pi) * (1.0 - u)
-            dx_px = (12.0 - 4.0 * u) * ctx.scale
-            dy_px = (-3.0 * overshoot + 1.8 * math.sin(t_cam * 2.4)) * ctx.scale
-            torso_deg = 2.0 * (1.0 - u) + 1.4 * overshoot
+            dx_px = (11.0 - 3.5 * u) * ctx.scale
+            dy_px = (-2.6 * overshoot + 1.6 * math.sin(t_cam * 2.4)) * ctx.scale
+            torso_deg = 1.8 * (1.0 - u) + 1.2 * overshoot
 
-        pose_id = select_pose_by_frame(draw_f, [(0, "study"), (6, "anticipation"), (16, "turn_mid"), (24, "turn_wonder")])
+        pose_id = select_pose_by_frame(draw_f, self._schedule)
         technique = str(self._params.get("technique", "hybrid_rig_sub"))
 
         cam_sx = ctx.width / float(cw)
@@ -141,41 +176,50 @@ class Shot(BaseShot):
         blank_b = np.zeros((ctx.height, ctx.width, 3), dtype=np.float32)
         white_b = np.ones((ctx.height, ctx.width, 3), dtype=np.float32)
 
+        def _pose_scale_and_pivot(pid: str) -> tuple[float, tuple[float, float], float]:
+            if pid == "turn_front":
+                return (0.91, (0.490, 0.895), -2.0 * ctx.scale)
+            if pid == "turn_mid":
+                if legacy_mode:
+                    return (0.86, (0.50, 0.90), 18.0 * ctx.scale)
+                return (0.91, (0.564, 0.895), 26.0 * ctx.scale)
+            if pid == "alert_up":
+                return (0.985, (0.50, 0.90), 0.0)
+            return (1.0, (0.50, 0.90), 0.0)
+
         if technique == "pose_sub":
             sprite = self._poses[pose_id]
-            scale_mul = 0.86 if pose_id == "turn_mid" else 1.0
-            y_off = 18.0 * ctx.scale if pose_id == "turn_mid" else 0.0
+            s_mul, piv, y_off = _pose_scale_and_pivot(pose_id)
             rgb_b = warp_sprite_to_roi(
-                blank_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=(0.50, 0.90),
-                scale_xy=(root_scale * scale_mul, root_scale * scale_mul), angle_deg=torso_deg,
+                blank_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=piv,
+                scale_xy=(root_scale * s_mul, root_scale * s_mul), angle_deg=torso_deg,
             )
             rgb_w = warp_sprite_to_roi(
-                white_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=(0.50, 0.90),
-                scale_xy=(root_scale * scale_mul, root_scale * scale_mul), angle_deg=torso_deg,
+                white_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=piv,
+                scale_xy=(root_scale * s_mul, root_scale * s_mul), angle_deg=torso_deg,
             )
         else:
-            # Approach B (cutout_rig / hybrid_rig_sub): FK parent-child torso -> head_swap + lagging scarf follow-through,
-            # while seamless full mid-turn drawing (`pose_02_turn_mid`) bridges the perspective turn arc cleanly!
             scarf_lag_deg = -3.8 * math.sin(np.clip((draw_f - 15) / 14.0, 0.0, 1.0) * math.pi) if draw_f >= 15 else 0.9 * math.sin(draw_f * 0.22)
-            head_lead_deg = 2.4 * math.sin(np.clip((draw_f - 14) / 12.0, 0.0, 1.0) * math.pi)
+            head_lead_deg = 2.2 * math.sin(np.clip((draw_f - 14) / 12.0, 0.0, 1.0) * math.pi)
 
-            if pose_id == "turn_mid":
-                mid_sprite = self._poses["turn_mid"]
+            if pose_id in ("turn_front", "turn_mid"):
+                sprite = self._poses[pose_id]
+                s_mul, piv, y_off = _pose_scale_and_pivot(pose_id)
                 rgb_b = warp_sprite_to_roi(
-                    blank_b, mid_sprite, center_xy=(root_x, root_y + 18.0 * ctx.scale), pivot_norm=(0.50, 0.90),
-                    scale_xy=(root_scale * 0.86, root_scale * 0.86), angle_deg=torso_deg + head_lead_deg * 0.5,
+                    blank_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=piv,
+                    scale_xy=(root_scale * s_mul, root_scale * s_mul), angle_deg=torso_deg + head_lead_deg * 0.45,
                 )
                 rgb_w = warp_sprite_to_roi(
-                    white_b, mid_sprite, center_xy=(root_x, root_y + 18.0 * ctx.scale), pivot_norm=(0.50, 0.90),
-                    scale_xy=(root_scale * 0.86, root_scale * 0.86), angle_deg=torso_deg + head_lead_deg * 0.5,
+                    white_b, sprite, center_xy=(root_x, root_y + y_off), pivot_norm=piv,
+                    scale_xy=(root_scale * s_mul, root_scale * s_mul), angle_deg=torso_deg + head_lead_deg * 0.45,
                 )
             else:
-                if pose_id in ("study", "anticipation"):
+                if pose_id in ("study", "anticipation", "alert_up"):
                     torso_drw = RigDrawing(self._rig_parts["torso_study"], pivot_norm=(0.50, 0.88))
                     scarf_drw = RigDrawing(self._rig_parts["scarf_study"], pivot_norm=(0.615, 0.620))
                     neck_anchor = (0.490, 0.475)
                     scarf_anchor = (0.615, 0.620)
-                    head_drw_id = "anticipation" if pose_id == "anticipation" else "study"
+                    head_drw_id = pose_id
                 else:
                     torso_drw = RigDrawing(self._rig_parts["torso_turn"], pivot_norm=(0.50, 0.88))
                     scarf_drw = RigDrawing(self._rig_parts["scarf_turn"], pivot_norm=(0.628, 0.610))
@@ -186,6 +230,7 @@ class Shot(BaseShot):
                 head_map = {
                     "study": RigDrawing(self._rig_parts["head_study"], pivot_norm=(0.490, 0.475)),
                     "anticipation": RigDrawing(self._rig_parts["head_ant"], pivot_norm=(0.490, 0.475)),
+                    "alert_up": RigDrawing(self._rig_parts["head_alert_up"], pivot_norm=(0.490, 0.475)),
                     "turn_wonder": RigDrawing(self._rig_parts["head_wonder"], pivot_norm=(0.515, 0.475)),
                 }
 

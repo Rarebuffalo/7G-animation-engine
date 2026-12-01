@@ -20,6 +20,7 @@ from renderers.python2d.rig import (
     RigDrawing,
     RigNode,
     evaluate_rig_transforms,
+    exposure_schedule_from_xsheet,
     render_rig_to_frame,
     select_pose_by_frame,
 )
@@ -165,3 +166,45 @@ def test_film_003_all_shots_render_deterministically_with_motion(tmp_path: Path)
             shot_sub.setup(ctx, p_sub)
             f_sub = shot_sub.frame(19, ctx)
             assert f_sub.shape == (640, 360, 3) and np.all(np.isfinite(f_sub))
+
+
+def test_v025_1_xsheet_schedule_and_front_head_turn_poses(tmp_path: Path) -> None:
+    rows = [
+        {"frames": [0, 4], "drawing": "study"},
+        {"frames": [5, 9], "drawing": "anticipation"},
+        {"frames": [10, 15], "drawing": "alert_up"},
+        {"frames": [16, 20], "drawing": "turn_front"},
+        {"frames": [21, 25], "drawing": "turn_mid"},
+        {"frames": [26, 47], "drawing": "turn_wonder"},
+    ]
+    sched = exposure_schedule_from_xsheet(rows)
+    assert select_pose_by_frame(13, sched) == "alert_up"
+    assert select_pose_by_frame(18, sched) == "turn_front"
+    assert select_pose_by_frame(23, sched) == "turn_mid"
+
+    sheet = json.loads((REPO_ROOT / "films" / "003_astronomer_discovery" / "docs" / "shot_sheet.json").read_text(encoding="utf-8"))
+    s02_sheet = next(s for s in sheet["shots"] if s["id"] == "s02_anticipation_turn")
+    s02_sched = exposure_schedule_from_xsheet(s02_sheet["exposure_sheet"])
+    assert select_pose_by_frame(18, s02_sched) == "turn_front"
+
+    film = resolve_film("003_astronomer_discovery")
+    prof = film.resolve_profile("draft")
+    sc = next(s for s in film.shots if s.id == "s02_anticipation_turn")
+    ctx = RenderContext(
+        film.id, sc.id, sc.frames, film.seed, sc.seed_offset,
+        prof.width, prof.height, prof.fps, prof.name, prof.scale,
+        "v025_1_test", PlateCache(tmp_path / "cache", sc.id, "v025_1_test"),
+    )
+
+    shot_refined = instantiate_shot(film, sc)
+    shot_refined.setup(ctx, copy.deepcopy(sc.params))
+    f_alert = shot_refined.frame(13, ctx)
+    f_front = shot_refined.frame(18, ctx)
+    assert float(np.mean(np.abs(f_front - f_alert))) > 1e-3
+
+    p_legacy = copy.deepcopy(sc.params)
+    p_legacy["legacy_v025_schedule"] = True
+    shot_legacy = instantiate_shot(film, sc)
+    shot_legacy.setup(ctx, p_legacy)
+    f_legacy_front = shot_legacy.frame(18, ctx)
+    assert float(np.mean(np.abs(f_front - f_legacy_front))) > 1e-3

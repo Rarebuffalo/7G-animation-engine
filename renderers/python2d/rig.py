@@ -172,6 +172,23 @@ def select_pose_by_frame(local_frame: int, schedule: Sequence[tuple[int, str]]) 
     return chosen
 
 
+def exposure_schedule_from_xsheet(
+    xsheet_rows: Sequence[Mapping[str, object]],
+    *,
+    key: str = "drawing",
+) -> tuple[tuple[int, str], ...]:
+    """Convert declarative Xsheet rows (`{frames: [start, end], drawing: id}`) into a sorted pose schedule."""
+    pairs: list[tuple[int, str]] = []
+    for row in xsheet_rows:
+        span = row.get("frames")
+        val = row.get(key)
+        if not isinstance(span, (list, tuple)) or len(span) < 1 or not isinstance(val, str):
+            raise ValueError(f"Invalid Xsheet row {row!r}; expected 'frames' and {key!r}")
+        pairs.append((int(span[0]), val))
+    pairs.sort(key=lambda item: item[0])
+    return tuple(pairs)
+
+
 def warp_sprite_to_roi(
     canvas_rgb: np.ndarray,
     sprite_rgba: np.ndarray,

@@ -35,6 +35,11 @@ Read this concise index first to locate only the specifications needed for the c
   2. Declare `prep_specs*.json` (`kind`: `plate` | `cutout`, `matte_mode`: `none` | `existing_alpha` | `hsv_chroma` | `polygon` | `polygon_extend` | `arch`, `decontaminate`, `target_size`, `pivot`, `z_order`).
   3. Run `uv run python tools/prepare_assets.py <film_id> --spec <spec_json>` to normalize ICC->sRGB, extract/decontaminate mattes, resize in linear premultiplied space, validate alpha, and write SHA-256 provenance into `assets/asset_manifest.json`.
   4. Reference prepared outputs declaratively in shots/params and evaluate with `workflows/7g-taste/README.md` (`art_direction.json`, max 2 correction rounds).
+- **Generation-Budget Planning (Before Calling `image-generator`):**
+  1. Audit existing reusable assets (`assets/raw/`, `char_*_ref_sheet_raw.png`) and partial local swaps (eye blinks, gaze shifts) before generating new images.
+  2. List exact required key poses, perspective breakdown drawings (e.g., `0°` front turn), and expression variations tied to `docs/shot_sheet.json` `exposure_sheet` rows.
+  3. Match suitable source resolution (`>= 768px` per pose; prefer dedicated single-pose squares over tiny cropped grids when full detail is needed) and import directly from `<Artifact Directory Path>` to avoid chat-UI downscaling.
+  4. Verify quota availability with 1 targeted call; if `HTTP 429 RESOURCE_EXHAUSTED` occurs, stop immediately at the asset checkpoint instead of retrying blindly.
 
 ## 5. Hardware Constraints & Laptop Execution Profile (`core/execution.py`)
 - **Host:** `AMD Ryzen 5 5500U` (`6C/12T`), `~14 GiB` RAM (`~5 GiB` typically free), `AMD Radeon Renoir` (`512 MiB` VRAM carveout), Arch Linux.
