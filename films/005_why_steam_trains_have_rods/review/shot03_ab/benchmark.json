@@ -1,0 +1,311 @@
+{
+  "experiment": "01_film005_shot03_visual_ab",
+  "window_frames": [
+    72,
+    168
+  ],
+  "duration_sec": 4.0,
+  "fps": 24,
+  "resolution": [
+    540,
+    960
+  ],
+  "encoder": {
+    "codec": "libx264",
+    "crf": "19",
+    "preset": "medium",
+    "threads": 2
+  },
+  "baseline_summary": {
+    "runs": 3,
+    "cold_wall_sec": 21.7458,
+    "warm_wall_median_sec": 22.3518,
+    "warm_median_frame_ms": 217.31,
+    "warm_p95_frame_ms": 258.14,
+    "peak_pss_mb_max": 323.64,
+    "peak_rss_mb_max": 368.67,
+    "output_size_bytes": 876573
+  },
+  "revised_summary": {
+    "runs": 3,
+    "cold_wall_sec": 26.0507,
+    "warm_wall_median_sec": 25.7301,
+    "warm_median_frame_ms": 256.91,
+    "warm_p95_frame_ms": 293.78,
+    "peak_pss_mb_max": 420.78,
+    "peak_rss_mb_max": 465.59,
+    "output_size_bytes": 1134097
+  },
+  "runs": [
+    {
+      "variant": "baseline",
+      "cache_mode": "cold",
+      "frames": 96,
+      "window": [
+        72,
+        168
+      ],
+      "resolution": [
+        540,
+        960
+      ],
+      "fps": 24,
+      "stages_sec": {
+        "scene_init_sec": 0.0632,
+        "asset_loading_sec": 0.2115,
+        "geometry_calc_sec": 0.8745,
+        "frame_synthesis_sec": 1.4303,
+        "rasterization_compositing_sec": 6.9851,
+        "lighting_effects_sec": 8.6332,
+        "resize_color_convert_sec": 2.4216,
+        "pipe_wait_backpressure_sec": 0.1132,
+        "ffmpeg_encode_sec": 0.9733
+      },
+      "stages_sum_sec": 21.706,
+      "total_wall_sec": 21.7458,
+      "median_frame_ms": 212.53,
+      "p95_frame_ms": 248.81,
+      "peak_pss_mb": 323.64,
+      "peak_rss_mb": 368.67,
+      "min_avail_ram_mb": 5520.7,
+      "avail_ram_before_mb": 5782.57,
+      "avail_ram_after_mb": 5758.1,
+      "peak_swap_used_mb": 0.56,
+      "cpu_temp_c": {
+        "before": 58.8,
+        "mid": 64.0,
+        "after": 61.9
+      },
+      "output_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/shot03_ab/baseline.mp4",
+      "output_size_bytes": 876573,
+      "decoded_frames": 96,
+      "duration_sec": 4.0,
+      "run_index": 1
+    },
+    {
+      "variant": "baseline",
+      "cache_mode": "warm",
+      "frames": 96,
+      "window": [
+        72,
+        168
+      ],
+      "resolution": [
+        540,
+        960
+      ],
+      "fps": 24,
+      "stages_sec": {
+        "scene_init_sec": 0.0686,
+        "asset_loading_sec": 0.0084,
+        "geometry_calc_sec": 0.7901,
+        "frame_synthesis_sec": 1.3824,
+        "rasterization_compositing_sec": 7.4071,
+        "lighting_effects_sec": 9.126,
+        "resize_color_convert_sec": 2.4689,
+        "pipe_wait_backpressure_sec": 0.121,
+        "ffmpeg_encode_sec": 1.0519
+      },
+      "stages_sum_sec": 22.4245,
+      "total_wall_sec": 22.462,
+      "median_frame_ms": 217.43,
+      "p95_frame_ms": 261.8,
+      "peak_pss_mb": 300.49,
+      "peak_rss_mb": 345.24,
+      "min_avail_ram_mb": 5712.68,
+      "avail_ram_before_mb": 5890.82,
+      "avail_ram_after_mb": 5877.68,
+      "peak_swap_used_mb": 0.56,
+      "cpu_temp_c": {
+        "before": 61.5,
+        "mid": 64.0,
+        "after": 63.0
+      },
+      "output_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/shot03_ab/baseline.mp4",
+      "output_size_bytes": 876573,
+      "decoded_frames": 96,
+      "duration_sec": 4.0,
+      "run_index": 2
+    },
+    {
+      "variant": "baseline",
+      "cache_mode": "warm",
+      "frames": 96,
+      "window": [
+        72,
+        168
+      ],
+      "resolution": [
+        540,
+        960
+      ],
+      "fps": 24,
+      "stages_sec": {
+        "scene_init_sec": 0.0721,
+        "asset_loading_sec": 0.0075,
+        "geometry_calc_sec": 0.7927,
+        "frame_synthesis_sec": 1.3809,
+        "rasterization_compositing_sec": 7.3417,
+        "lighting_effects_sec": 8.9795,
+        "resize_color_convert_sec": 2.4697,
+        "pipe_wait_backpressure_sec": 0.1269,
+        "ffmpeg_encode_sec": 1.0286
+      },
+      "stages_sum_sec": 22.1996,
+      "total_wall_sec": 22.2417,
+      "median_frame_ms": 217.18,
+      "p95_frame_ms": 254.48,
+      "peak_pss_mb": 306.7,
+      "peak_rss_mb": 351.59,
+      "min_avail_ram_mb": 5708.89,
+      "avail_ram_before_mb": 5963.4,
+      "avail_ram_after_mb": 5864.55,
+      "peak_swap_used_mb": 0.56,
+      "cpu_temp_c": {
+        "before": 63.0,
+        "mid": 64.8,
+        "after": 63.4
+      },
+      "output_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/shot03_ab/baseline.mp4",
+      "output_size_bytes": 876573,
+      "decoded_frames": 96,
+      "duration_sec": 4.0,
+      "run_index": 3
+    },
+    {
+      "variant": "revised",
+      "cache_mode": "cold",
+      "frames": 96,
+      "window": [
+        72,
+        168
+      ],
+      "resolution": [
+        540,
+        960
+      ],
+      "fps": 24,
+      "stages_sec": {
+        "scene_init_sec": 0.071,
+        "asset_loading_sec": 0.4906,
+        "geometry_calc_sec": 2.5531,
+        "frame_synthesis_sec": 2.7167,
+        "rasterization_compositing_sec": 4.9138,
+        "lighting_effects_sec": 11.673,
+        "resize_color_convert_sec": 2.3458,
+        "pipe_wait_backpressure_sec": 0.1175,
+        "ffmpeg_encode_sec": 1.1258
+      },
+      "stages_sum_sec": 26.0073,
+      "total_wall_sec": 26.0507,
+      "median_frame_ms": 254.77,
+      "p95_frame_ms": 303.84,
+      "peak_pss_mb": 420.78,
+      "peak_rss_mb": 465.59,
+      "min_avail_ram_mb": 5428.3,
+      "avail_ram_before_mb": 5935.1,
+      "avail_ram_after_mb": 5550.55,
+      "peak_swap_used_mb": 0.56,
+      "cpu_temp_c": {
+        "before": 62.2,
+        "mid": 65.6,
+        "after": 64.0
+      },
+      "output_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/shot03_ab/revised.mp4",
+      "output_size_bytes": 1134097,
+      "decoded_frames": 96,
+      "duration_sec": 4.0,
+      "run_index": 1
+    },
+    {
+      "variant": "revised",
+      "cache_mode": "warm",
+      "frames": 96,
+      "window": [
+        72,
+        168
+      ],
+      "resolution": [
+        540,
+        960
+      ],
+      "fps": 24,
+      "stages_sec": {
+        "scene_init_sec": 0.0601,
+        "asset_loading_sec": 0.0282,
+        "geometry_calc_sec": 2.6447,
+        "frame_synthesis_sec": 2.7167,
+        "rasterization_compositing_sec": 4.9736,
+        "lighting_effects_sec": 11.5532,
+        "resize_color_convert_sec": 2.3891,
+        "pipe_wait_backpressure_sec": 0.1206,
+        "ffmpeg_encode_sec": 1.2484
+      },
+      "stages_sum_sec": 25.7347,
+      "total_wall_sec": 25.7717,
+      "median_frame_ms": 254.7,
+      "p95_frame_ms": 295.43,
+      "peak_pss_mb": 390.67,
+      "peak_rss_mb": 435.37,
+      "min_avail_ram_mb": 5514.09,
+      "avail_ram_before_mb": 5678.63,
+      "avail_ram_after_mb": 5769.45,
+      "peak_swap_used_mb": 0.56,
+      "cpu_temp_c": {
+        "before": 64.6,
+        "mid": 65.4,
+        "after": 64.6
+      },
+      "output_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/shot03_ab/revised.mp4",
+      "output_size_bytes": 1134097,
+      "decoded_frames": 96,
+      "duration_sec": 4.0,
+      "run_index": 2
+    },
+    {
+      "variant": "revised",
+      "cache_mode": "warm",
+      "frames": 96,
+      "window": [
+        72,
+        168
+      ],
+      "resolution": [
+        540,
+        960
+      ],
+      "fps": 24,
+      "stages_sec": {
+        "scene_init_sec": 0.0581,
+        "asset_loading_sec": 0.0271,
+        "geometry_calc_sec": 2.625,
+        "frame_synthesis_sec": 2.7044,
+        "rasterization_compositing_sec": 4.957,
+        "lighting_effects_sec": 11.653,
+        "resize_color_convert_sec": 2.3858,
+        "pipe_wait_backpressure_sec": 0.1187,
+        "ffmpeg_encode_sec": 1.1122
+      },
+      "stages_sum_sec": 25.6412,
+      "total_wall_sec": 25.6885,
+      "median_frame_ms": 259.12,
+      "p95_frame_ms": 292.13,
+      "peak_pss_mb": 393.45,
+      "peak_rss_mb": 438.3,
+      "min_avail_ram_mb": 5531.01,
+      "avail_ram_before_mb": 5956.72,
+      "avail_ram_after_mb": 5719.18,
+      "peak_swap_used_mb": 0.56,
+      "cpu_temp_c": {
+        "before": 63.2,
+        "mid": 65.4,
+        "after": 64.1
+      },
+      "output_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/shot03_ab/revised.mp4",
+      "output_size_bytes": 1134097,
+      "decoded_frames": 96,
+      "duration_sec": 4.0,
+      "run_index": 3
+    }
+  ]
+}
