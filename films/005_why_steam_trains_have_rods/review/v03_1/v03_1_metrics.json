@@ -1,0 +1,69 @@
+{
+  "exec_profile": "laptop",
+  "audio": {
+    "out_wav": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/dist/audio/005_soundtrack_en.wav",
+    "sfx_wav": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/dist/audio/005_sfx_master.wav",
+    "narration_imported": true,
+    "external_narration_wav": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/audio/narration_en.wav",
+    "language": "en",
+    "duration_sec": 41.0,
+    "segment_count": 5,
+    "sfx_cue_count": 143,
+    "duck_db": -10.0
+  },
+  "preview_540x960": {
+    "visual_master_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/v03_1/005_why_steam_trains_have_rods_visual_master.mp4",
+    "visual_master_dist_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/dist/005_why_steam_trains_have_rods_visual_master.mp4",
+    "narrated_clean_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/v03_1/005_why_steam_trains_have_rods_narrated_preview.mp4",
+    "captioned_preview_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/v03_1/005_why_steam_trains_have_rods_preview_en_captioned.mp4",
+    "captioned_preview_dist_mp4": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/dist/005_why_steam_trains_have_rods_preview_en_captioned.mp4",
+    "srt_en": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/v03_1/en.srt",
+    "assemble_sec": 302.546,
+    "decoded_frames_clean": 984,
+    "decoded_frames_narrated_clean": 984,
+    "decoded_frames_captioned": 984,
+    "duration_sec": 41.0,
+    "peak_pss_mb": 483.51,
+    "peak_rss_mb": 515.46,
+    "min_system_avail_mb": 5754.14,
+    "cpu_temp_before_c": 78.1,
+    "cpu_temp_after_c": 75.4,
+    "shots": [
+      {
+        "shot_id": "s01_the_hook",
+        "frames": 108,
+        "cached": false,
+        "elapsed_sec": 53.269,
+        "peak_pss_mb": 468.56
+      },
+      {
+        "shot_id": "s02_hidden_steam_force",
+        "frames": 180,
+        "cached": false,
+        "elapsed_sec": 44.911,
+        "peak_pss_mb": 473.28
+      },
+      {
+        "shot_id": "s03_linear_to_rotation",
+        "frames": 264,
+        "cached": false,
+        "elapsed_sec": 54.598,
+        "peak_pss_mb": 475.69
+      },
+      {
+        "shot_id": "s04_coupling_traction",
+        "frames": 234,
+        "cached": false,
+        "elapsed_sec": 98.024,
+        "peak_pss_mb": 483.17
+      },
+      {
+        "shot_id": "s05_golden_valley_payoff",
+        "frames": 198,
+        "cached": false,
+        "elapsed_sec": 44.184,
+        "peak_pss_mb": 481.04
+      }
+    ]
+  }
+}

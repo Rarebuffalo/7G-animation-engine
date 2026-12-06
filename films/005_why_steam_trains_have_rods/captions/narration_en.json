@@ -1,49 +1,124 @@
 {
   "film_id": "005_why_steam_trains_have_rods",
   "fps": 24,
-  "total_frames": 864,
-  "duration_sec": 36.0,
+  "total_frames": 984,
+  "duration_sec": 41.0,
   "language": "en",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "external_wav": "audio/narration_en.wav",
   "segments": [
     {
       "id": "seg_01",
       "shot_id": "s01_the_hook",
       "start_sec": 0.15,
-      "end_sec": 3.05,
+      "end_sec": 4.224,
       "text": "Ever wondered why steam trains carry all those moving metal rods?",
       "text_hi_draft": "क्या आपने कभी सोचा है कि भाप के इंजन में ये घूमती धातु की छड़ें क्यों होती हैं?"
     },
     {
       "id": "seg_02",
       "shot_id": "s02_hidden_steam_force",
-      "start_sec": 3.40,
-      "end_sec": 10.15,
-      "text": "Inside that brass front cylinder, high-pressure steam pushes a piston back and forth in a straight line—yet wheels must spin.",
+      "start_sec": 4.724,
+      "end_sec": 11.742,
+      "text": "Inside the cylinder, high-pressure steam pushes a piston back and forth in a straight line. But the wheels need to rotate.",
       "text_hi_draft": "सामने के पीतल के सिलेंडर के अंदर, भाप पिस्टन को केवल सीधी रेखा में आगे-पीछे धकेलती है—जबकि पहियों को घूमना होता है।"
     },
     {
       "id": "seg_03",
       "shot_id": "s03_linear_to_rotation",
-      "start_sec": 10.80,
-      "end_sec": 19.15,
+      "start_sec": 12.242,
+      "end_sec": 22.726,
       "text": "A sliding crosshead keeps the piston rod straight along guide bars, while the main connecting rod drives an offset crankpin—turning straight thrust into rotation.",
       "text_hi_draft": "क्रॉसहेड गाइड बार पर पिस्टन रॉड को सीधा रखता है, और मुख्य कनेक्टिंग रॉड क्रैंकपिन को घुमाकर सीधी ताकत को पहिये की गति में बदलती है।"
     },
     {
       "id": "seg_04",
       "shot_id": "s04_coupling_traction",
-      "start_sec": 19.80,
-      "end_sec": 27.65,
-      "text": "One driven axle can slip on smooth steel rails. So horizontal coupling rods lock every driving wheel together, multiplying traction across the track.",
+      "start_sec": 23.226,
+      "end_sec": 32.504,
+      "text": "One driven axle can slip on smooth steel rails. Coupling rods transfer power to the other driving wheels, helping the locomotive grip the rails.",
       "text_hi_draft": "चिकनी पटरियों पर एक अकेला पहिया फिसल सकता है। इसलिए कपलिंग रॉड सभी ड्राइविंग पहियों को एक साथ जोड़कर पूरी पकड़ बढ़ाती हैं।"
     },
     {
       "id": "seg_05",
       "shot_id": "s05_golden_valley_payoff",
-      "start_sec": 28.30,
-      "end_sec": 35.40,
+      "start_sec": 33.004,
+      "end_sec": 39.573,
       "text": "And that's how simple straight-line steam pressure powers an entire locomotive across the golden countryside.",
       "text_hi_draft": "और इसी तरह सीधी भाप का दबाव एक पूरे इंजन को सुनहरी वादियों के पार खींच ले जाता है।"
+    }
+  ],
+  "caption_cues": [
+    {
+      "id": "cue_01",
+      "shot_id": "s01_the_hook",
+      "start_sec": 0.15,
+      "end_sec": 4.22,
+      "text": "Ever wondered why steam trains carry all those moving metal rods?"
+    },
+    {
+      "id": "cue_02a",
+      "shot_id": "s02_hidden_steam_force",
+      "start_sec": 4.72,
+      "end_sec": 9.56,
+      "text": "Inside the cylinder, high-pressure steam pushes a piston back and forth in a straight line."
+    },
+    {
+      "id": "cue_02b",
+      "shot_id": "s02_hidden_steam_force",
+      "start_sec": 9.68,
+      "end_sec": 11.74,
+      "text": "But the wheels need to rotate."
+    },
+    {
+      "id": "cue_03a",
+      "shot_id": "s03_linear_to_rotation",
+      "start_sec": 12.24,
+      "end_sec": 16.52,
+      "text": "A sliding crosshead keeps the piston rod straight along guide bars,"
+    },
+    {
+      "id": "cue_03b",
+      "shot_id": "s03_linear_to_rotation",
+      "start_sec": 16.64,
+      "end_sec": 20.02,
+      "text": "while the main connecting rod drives an offset crankpin—"
+    },
+    {
+      "id": "cue_03c",
+      "shot_id": "s03_linear_to_rotation",
+      "start_sec": 20.14,
+      "end_sec": 22.73,
+      "text": "turning straight thrust into rotation."
+    },
+    {
+      "id": "cue_04a",
+      "shot_id": "s04_coupling_traction",
+      "start_sec": 23.23,
+      "end_sec": 26.64,
+      "text": "One driven axle can slip on smooth steel rails."
+    },
+    {
+      "id": "cue_04b",
+      "shot_id": "s04_coupling_traction",
+      "start_sec": 26.76,
+      "end_sec": 30.08,
+      "text": "Coupling rods transfer power to the other driving wheels,"
+    },
+    {
+      "id": "cue_04c",
+      "shot_id": "s04_coupling_traction",
+      "start_sec": 30.18,
+      "end_sec": 32.50,
+      "text": "helping the locomotive grip the rails."
+    },
+    {
+      "id": "cue_05",
+      "shot_id": "s05_golden_valley_payoff",
+      "start_sec": 33.00,
+      "end_sec": 39.57,
+      "text": "And that's how simple straight-line steam pressure powers an entire locomotive across the golden countryside."
     }
   ]
 }

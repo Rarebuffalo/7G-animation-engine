@@ -9,7 +9,7 @@
     {
       "id": "s01_the_hook",
       "module": "shots.s01_the_hook",
-      "frames": 77,
+      "frames": 108,
       "seed_offset": 1,
       "capabilities": ["hybrid_assets", "env_motion", "procedural_2d"],
       "assets": [
@@ -30,7 +30,7 @@
     {
       "id": "s02_hidden_steam_force",
       "module": "shots.s02_hidden_steam_force",
-      "frames": 175,
+      "frames": 180,
       "seed_offset": 2,
       "capabilities": ["hybrid_assets", "env_motion", "procedural_2d"],
       "assets": [
@@ -46,7 +46,7 @@
     {
       "id": "s03_linear_to_rotation",
       "module": "shots.s03_linear_to_rotation",
-      "frames": 216,
+      "frames": 264,
       "seed_offset": 3,
       "capabilities": ["hybrid_assets", "env_motion", "procedural_2d"],
       "assets": [
@@ -64,7 +64,7 @@
     {
       "id": "s04_coupling_traction",
       "module": "shots.s04_coupling_traction",
-      "frames": 204,
+      "frames": 234,
       "seed_offset": 4,
       "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
       "assets": [
@@ -86,7 +86,7 @@
     {
       "id": "s05_golden_valley_payoff",
       "module": "shots.s05_golden_valley_payoff",
-      "frames": 192,
+      "frames": 198,
       "seed_offset": 5,
       "capabilities": ["hybrid_assets", "cutout_rig_2d", "env_motion", "procedural_2d"],
       "assets": [

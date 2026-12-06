@@ -169,7 +169,7 @@ class Shot(BaseShot):
             b = min(1.0, (f1 - local_frame) / 10.0)
             return ease_in_out_cubic(min(a, b))
 
-        v_alpha = _win(18, 128)
+        v_alpha = _win(12, 118)
         frame_rgb = draw_callout_tag(
             frame_rgb,
             anchor_xy=(cyl_cx - math.sin(theta) * cyl_w * 0.08, cyl_cy - cyl_h * 0.24),
@@ -179,7 +179,7 @@ class Shot(BaseShot):
             highlight=True,
             alpha=v_alpha,
         )
-        s_alpha = _win(46, 152)
+        s_alpha = _win(36, 148)
         side_x = cyl_cx + (0.22 * cyl_w if math.sin(theta) >= 0.0 else -0.22 * cyl_w)
         frame_rgb = draw_callout_tag(
             frame_rgb,
@@ -190,7 +190,7 @@ class Shot(BaseShot):
             highlight=True,
             alpha=s_alpha,
         )
-        p_alpha = _win(86, 170)
+        p_alpha = _win(74, 172)
         piston_x = cyl_cx + (cyl_w * 0.88 * 0.30) * math.cos(theta)
         frame_rgb = draw_callout_tag(
             frame_rgb,

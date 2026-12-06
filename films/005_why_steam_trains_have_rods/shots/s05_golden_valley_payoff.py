@@ -155,10 +155,10 @@ class Shot(BaseShot):
         gx0 = int(round(-0.08 * ctx.width))
         frame_rgb = over_premult_roi(frame_rgb, swayed_grass, gx0, gy0, opacity=0.95)
 
-        # Clean upper-center closing series pill during final beat (`f115..f182`) avoiding caption bottom & right rail
-        if 115 <= local_frame <= 184:
-            a = min(1.0, (local_frame - 115) / 14.0)
-            b = min(1.0, (184 - local_frame) / 12.0)
+        # Clean upper-center closing series pill during final beat (`f124..f192`) avoiding caption bottom & right rail
+        if 124 <= local_frame <= 192:
+            a = min(1.0, (local_frame - 124) / 14.0)
+            b = min(1.0, (192 - local_frame) / 12.0)
             op = ease_in_out_cubic(min(a, b))
             frame_rgb = draw_callout_tag(
                 frame_rgb,

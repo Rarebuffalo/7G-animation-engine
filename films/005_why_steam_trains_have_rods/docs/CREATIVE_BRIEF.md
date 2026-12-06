@@ -2,21 +2,21 @@
 
 - **Series / Film ID:** `7G Chronicle` / `005_why_steam_trains_have_rods`
 - **Title:** *Why Do Steam Trains Have Those Moving Metal Rods?*
-- **Format:** `1080 × 1920` (9:16 vertical Short) production / `540 × 960` preview, canonical `24 fps`, `36.0 seconds` (`864` frames across 5 shots)
+- **Format:** `1080 × 1920` (9:16 vertical Short) production / `540 × 960` preview, canonical `24 fps`, `41.0 seconds` (`984` frames across 5 shots, extended from original `36.0s` silent baseline to fit natural `af_heart` narration pacing)
 - **Localization Architecture:** Clean caption-free visual master (`*_visual_master.mp4`) supporting pluggable narration WAV import (`narration_en.wav`, future `narration_hi.wav`), automatic SFX ducking, UTF-8 `.srt` subtitles, and optional burned-in mobile-safe Unicode captions.
 - **Locomotive Disclaimer:** Visual demonstrations feature 7th Gear Studio's fictional *"Akatsuki No. 7"* (2-6-0 Mogul) to illustrate universal real-world double-acting steam locomotive linkage mechanics—not a specific historical prototype.
 
 ---
 
-## 1. Final Researched Narration Script (`92` words, `36.0s`)
+## 1. Final Researched Narration Script (`91` words, `41.0s`)
 
 | Shot | Time (`s`) | Frames | Narration Line | Mechanical Focus |
 | :--- | :--- | :--- | :--- | :--- |
-| **`s01_the_hook`** | `0.0–3.2s` | `0–77` (`77f`) | *"Ever wondered why steam trains carry all those moving metal rods?"* | Immediate visual hook: macro moving crimson drivers & steel rods slicing along golden-lit steel rail (`WHY ALL THE METAL RODS?` mobile hook overlay). |
-| **`s02_hidden_steam_force`** | `3.2–10.5s` | `77–252` (`175f`) | *"Inside that brass front cylinder, high-pressure steam pushes a piston back and forth in a straight line—yet wheels must spin."* | Double-acting cylinder cutaway: 90°-led **D-slide valve** uncovers alternating **admission ports** (`#ffbf5e` amber live steam) and central **exhaust cavity** (`#9db3d9` venting up blastpipe), reciprocating piston & rod horizontally. |
-| **`s03_linear_to_rotation`** | `10.5–19.5s` | `252–468` (`216f`) | *"A sliding crosshead keeps the piston rod straight along guide bars, while the main connecting rod drives an offset crankpin—turning straight thrust into rotation."* | Isolates **piston rod**, sliding **crosshead** constrained between top/bottom **guide bars**, **main connecting rod**, and offset **crankpin** driving the main wheel cleanly without bending the cylinder seal. |
-| **`s04_coupling_traction`** | `19.5–28.0s` | `468–672` (`204f`) | *"One driven axle can slip on smooth steel rails. So horizontal coupling rods lock every driving wheel together, multiplying traction across the track."* | Contrasts brief single-axle slip risk on smooth steel rails against highlighted **coupling rods (side rods)** synchronizing all 3 coupled driving wheel pairs in lockstep along `GroundPath2D`. |
-| **`s05_golden_valley_payoff`** | `28.0–36.0s` | `672–864` (`192f`) | *"And that's how simple straight-line steam pressure powers an entire locomotive across the golden countryside."* | Sweeping golden-hour viaduct wide shot: coupled *Akatsuki No. 7* + vintage green coach grounded cleanly on near steel railhead (`y_near`), billowing cel steam, wind-bent wildflower grass, and passing whistle. |
+| **`s01_the_hook`** | `0.00–4.50s` | `0–108` (`108f`) | *"Ever wondered why steam trains carry all those moving metal rods?"* | Immediate visual hook: macro moving crimson drivers & steel rods slicing along golden-lit steel rail (`WHY ALL THE METAL RODS?` mobile hook overlay). |
+| **`s02_hidden_steam_force`** | `4.50–12.00s` | `108–288` (`180f`) | *"Inside the cylinder, high-pressure steam pushes a piston back and forth in a straight line. But the wheels need to rotate."* | Double-acting cylinder cutaway: 90°-led **D-slide valve** uncovers alternating **admission ports** (`#ffbf5e` amber live steam) and central **exhaust cavity** (`#9db3d9` venting up blastpipe), reciprocating piston & rod horizontally. |
+| **`s03_linear_to_rotation`** | `12.00–23.00s` | `288–552` (`264f`) | *"A sliding crosshead keeps the piston rod straight along guide bars, while the main connecting rod drives an offset crankpin—turning straight thrust into rotation."* | Isolates **piston rod**, sliding **crosshead** constrained between top/bottom **guide bars**, **main connecting rod**, and offset **crankpin** driving the main wheel cleanly without bending the cylinder seal. |
+| **`s04_coupling_traction`** | `23.00–32.75s` | `552–786` (`234f`) | *"One driven axle can slip on smooth steel rails. Coupling rods transfer power to the other driving wheels, helping the locomotive grip the rails."* | Contrasts brief single-axle slip risk on smooth steel rails against highlighted **coupling rods (side rods)** transferring power across all 3 coupled driving axles so the locomotive utilizes combined wheel adhesion. |
+| **`s05_golden_valley_payoff`** | `32.75–41.00s` | `786–984` (`198f`) | *"And that's how simple straight-line steam pressure powers an entire locomotive across the golden countryside."* | Sweeping golden-hour viaduct wide shot: coupled *Akatsuki No. 7* + vintage green coach grounded cleanly on near steel railhead (`y_near`), billowing cel steam, wind-bent wildflower grass, and closing brass whistle. |
 
 ---
 

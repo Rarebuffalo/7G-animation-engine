@@ -1,0 +1,49 @@
+{
+  "film_id": "005_why_steam_trains_have_rods",
+  "fps": 24,
+  "total_frames": 864,
+  "duration_sec": 36.0,
+  "language": "en",
+  "segments": [
+    {
+      "id": "seg_01",
+      "shot_id": "s01_the_hook",
+      "start_sec": 0.15,
+      "end_sec": 3.05,
+      "text": "Ever wondered why steam trains carry all those moving metal rods?",
+      "text_hi_draft": "क्या आपने कभी सोचा है कि भाप के इंजन में ये घूमती धातु की छड़ें क्यों होती हैं?"
+    },
+    {
+      "id": "seg_02",
+      "shot_id": "s02_hidden_steam_force",
+      "start_sec": 3.40,
+      "end_sec": 10.15,
+      "text": "Inside that brass front cylinder, high-pressure steam pushes a piston back and forth in a straight line—yet wheels must spin.",
+      "text_hi_draft": "सामने के पीतल के सिलेंडर के अंदर, भाप पिस्टन को केवल सीधी रेखा में आगे-पीछे धकेलती है—जबकि पहियों को घूमना होता है।"
+    },
+    {
+      "id": "seg_03",
+      "shot_id": "s03_linear_to_rotation",
+      "start_sec": 10.80,
+      "end_sec": 19.15,
+      "text": "A sliding crosshead keeps the piston rod straight along guide bars, while the main connecting rod drives an offset crankpin—turning straight thrust into rotation.",
+      "text_hi_draft": "क्रॉसहेड गाइड बार पर पिस्टन रॉड को सीधा रखता है, और मुख्य कनेक्टिंग रॉड क्रैंकपिन को घुमाकर सीधी ताकत को पहिये की गति में बदलती है।"
+    },
+    {
+      "id": "seg_04",
+      "shot_id": "s04_coupling_traction",
+      "start_sec": 19.80,
+      "end_sec": 27.65,
+      "text": "One driven axle can slip on smooth steel rails. So horizontal coupling rods lock every driving wheel together, multiplying traction across the track.",
+      "text_hi_draft": "चिकनी पटरियों पर एक अकेला पहिया फिसल सकता है। इसलिए कपलिंग रॉड सभी ड्राइविंग पहियों को एक साथ जोड़कर पूरी पकड़ बढ़ाती हैं।"
+    },
+    {
+      "id": "seg_05",
+      "shot_id": "s05_golden_valley_payoff",
+      "start_sec": 28.30,
+      "end_sec": 35.40,
+      "text": "And that's how simple straight-line steam pressure powers an entire locomotive across the golden countryside.",
+      "text_hi_draft": "और इसी तरह सीधी भाप का दबाव एक पूरे इंजन को सुनहरी वादियों के पार खींच ले जाता है।"
+    }
+  ]
+}

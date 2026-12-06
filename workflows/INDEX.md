@@ -45,4 +45,24 @@ Read this concise index first to locate only the specifications needed for the c
 - **Host:** `AMD Ryzen 5 5500U` (`6C/12T`), `~14 GiB` RAM (`~5 GiB` typically free), `AMD Radeon Renoir` (`512 MiB` VRAM carveout), Arch Linux.
 - **Default Execution Profile:** `--exec-profile laptop` (`workers=1`, `memory_target_mb=2560 MiB` advisory, cooperative `nice=5`, `SIGINT/SIGTERM` safe cancellation, atomic shot resumption, `cv2.setNumThreads(1)`). Never degrade quality/FPS/resolution to chase speed.
 - **Thermal & Memory Telemetry (`core/telemetry.py`):** `ProcessTreeMonitor` tracks aggregate PSS/RSS and `sample_cpu_temp_c()` samples Linux sysfs (`k10temp`/thermal zones).
-- **Current Production Status:** Shot 2 hybrid comparison complete (`films/002_forgotten_observatory/review/hybrid_comparison/`); *Astronomer Discovery* character assets planned in [`CHARACTER_ASSET_GENERATION_PLAN_V024.md`](../docs/research/CHARACTER_ASSET_GENERATION_PLAN_V024.md) pending human approval.
+- **Current Production Status:** Chronicle `005_why_steam_trains_have_rods` V0.3 `540×960` preview & narration master (`audio/narration_en.wav`) staged for Stage 2 timing/audio integration.
+
+---
+
+## 6. Offline Narration Generation (`tools/generate_narration.py`)
+- **Isolated Runtime:** Runs CPU-only inference (`--threads 2`, `OMP_NUM_THREADS=2`, `ORT_SEQUENTIAL`) inside a dedicated Python `3.12` venv (`/home/Krishna-Singh/.local/share/7g-narration/venv`, `kokoro-onnx==0.6.1`, Apache-2.0 weights in `/home/Krishna-Singh/.local/share/7g-narration/models/`), keeping the main Python `3.14` animation engine completely isolated and idle during animation renders.
+- **Approved Default & Audition Voice Presets (`speed=1.0`):**
+  - **`af_heart`** (`en-us`, Flagship Grade-A female documentary — *default for 7G Chronicle / Film 005*)
+  - **`am_fenrir`** (`en-us`, energetic male storytelling narrator preset)
+  - **`bm_george`** (`en-gb`, calm British documentary narrator preset)
+- **Usage for Any Film Manifest:**
+  ```bash
+  uv run python tools/generate_narration.py \
+    --manifest films/<film_id>/captions/narration_en.json \
+    --save-segments-dir films/<film_id>/review/v03_1/segments \
+    --voice af_heart --lang en-us --speed 1.0 --threads 2 \
+    --lead-in-sec 0.15 --pause-sec 0.50 --tail-pad-sec 0.55 \
+    --sample-rate 48000 --target-rms-dbfs -18.0 \
+    --out films/<film_id>/audio/narration_en.wav
+  ```
+- **Timeline Alignment Safety:** `--align-timeline` strictly validates that synthesized segments never overlap adjacent `start_sec` windows or truncate past `duration_sec`; extend shot durations or refine scripts before aligning if speech exceeds allocated slots. Once approved at `films/<film_id>/audio/narration_en.wav`, `core/narration.py:mix_narration_and_sfx()` automatically imports it with raised-cosine SFX ducking.

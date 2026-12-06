@@ -35,13 +35,19 @@ class NarrationTrack:
     external_wav: str | None = None
 
 
-def load_narration_manifest(path: Path, *, language: str | None = None) -> NarrationTrack:
+def load_narration_manifest(
+    path: Path,
+    *,
+    language: str | None = None,
+    use_caption_cues: bool = False,
+) -> NarrationTrack:
     """Load declarative narration & caption timings JSON into a NarrationTrack."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     lang = str(language or data.get("language", "en")).strip()
     dur = float(data.get("duration_sec", 0.0))
+    raw_items = data.get("caption_cues") if (use_caption_cues and lang == "en" and data.get("caption_cues")) else data.get("segments", [])
     segs: list[NarrationSegment] = []
-    for raw in data.get("segments", []):
+    for raw in raw_items:
         txt = str(raw.get("text_hi_draft" if lang == "hi" and raw.get("text_hi_draft") else "text", "")).strip()
         segs.append(
             NarrationSegment(
@@ -156,6 +162,37 @@ def build_ducking_envelope(
     return env
 
 
+def _apply_restrained_master_leveling(
+    buf: np.ndarray,
+    *,
+    sample_rate: int,
+    makeup_db: float,
+    comp_thresh_db: float | None,
+    comp_ratio: float = 2.2,
+    peak_ceiling_dbfs: float = -1.3,
+) -> np.ndarray:
+    """Apply smooth envelope-tracked leveling + peak ceiling without harsh pumping."""
+    out = buf * float(10.0 ** (float(makeup_db) / 20.0))
+    if comp_thresh_db is not None and len(out) > 1:
+        win = max(64, int(round(0.035 * sample_rate)))
+        sq = out * out
+        csum = np.cumsum(np.insert(sq, 0, 0.0))
+        half = win // 2
+        idx0 = np.maximum(0, np.arange(len(out)) - half)
+        idx1 = np.minimum(len(out), np.arange(len(out)) + half)
+        rms_env = np.sqrt(np.maximum(1e-12, (csum[idx1] - csum[idx0]) / np.maximum(1, idx1 - idx0)))
+        env_db = 20.0 * np.log10(np.maximum(1e-6, rms_env))
+        over = np.maximum(0.0, env_db - float(comp_thresh_db))
+        gain_red_db = over * (1.0 - 1.0 / max(1.0, float(comp_ratio)))
+        gain_lin = np.power(10.0, -gain_red_db / 20.0)
+        out = out * gain_lin
+    ceil = float(10.0 ** (float(peak_ceiling_dbfs) / 20.0))
+    peak = float(np.max(np.abs(out))) if len(out) else 0.0
+    if peak > ceil and peak > 1e-9:
+        out = np.tanh(out / ceil) * ceil
+    return out
+
+
 def mix_narration_and_sfx(
     sfx_wav: Path,
     out_wav: Path,
@@ -166,6 +203,10 @@ def mix_narration_and_sfx(
     narration_gain: float = 1.0,
     sfx_gain: float = 1.0,
     sample_rate: int = 48000,
+    master_makeup_db: float = 0.0,
+    master_comp_thresh_db: float | None = None,
+    master_comp_ratio: float = 2.2,
+    peak_ceiling_dbfs: float = -1.3,
 ) -> dict[str, Any]:
     """Mix SFX bed (ducked during narration windows) with optional external narration WAV cleanly."""
     sfx = load_mono_wav_float64(sfx_wav, target_sr=sample_rate) * float(sfx_gain)
@@ -179,16 +220,26 @@ def mix_narration_and_sfx(
     )
     narration_imported = False
     if ext_path is not None and ext_path.exists():
-        duck_env = build_ducking_envelope(dur_sec, track.segments, sample_rate=sample_rate, duck_db=duck_db)
+        duck_env = build_ducking_envelope(dur_sec, track.segments, sample_rate=sample_rate, duck_db=duck_db, fade_sec=0.18)
         buf *= duck_env[:n_total]
         narr = load_mono_wav_float64(ext_path, target_sr=sample_rate) * float(narration_gain)
         n_copy = min(n_total, len(narr))
         buf[:n_copy] += narr[:n_copy]
         narration_imported = True
 
-    peak = float(np.max(np.abs(buf)))
-    if peak > 0.92:
-        buf = np.tanh(buf / peak * 1.2) * 0.88
+    if master_makeup_db != 0.0 or master_comp_thresh_db is not None:
+        buf = _apply_restrained_master_leveling(
+            buf,
+            sample_rate=sample_rate,
+            makeup_db=master_makeup_db,
+            comp_thresh_db=master_comp_thresh_db,
+            comp_ratio=master_comp_ratio,
+            peak_ceiling_dbfs=peak_ceiling_dbfs,
+        )
+    else:
+        peak = float(np.max(np.abs(buf)))
+        if peak > 0.92:
+            buf = np.tanh(buf / peak * 1.2) * 0.88
     pcm = np.clip(np.rint(buf * 32767.0), -32767, 32767).astype("<i2")
 
     out_wav.parent.mkdir(parents=True, exist_ok=True)

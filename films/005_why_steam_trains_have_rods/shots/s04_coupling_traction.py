@@ -167,11 +167,12 @@ class Shot(BaseShot):
         frame_rgb[rail_dst_y + feather :] = rail_view[feather:]
 
         rail_y = float(rail_dst_y) + float(rail_h) * 0.1510
-        rail_path = GroundPath2D([(0.0, rail_y), (16000.0 * ctx.scale, rail_y)])
+        rail_path = GroundPath2D([(0.0, rail_y), (24000.0 * ctx.scale, rail_y)])
 
-        # Narration beats (`0-72f`: single driver slip risk -> `72-204f`: horizontal coupling rods lock all 3 axles)
-        in_slip_beat = 8 <= local_frame <= 72
-        coupling_blend = ease_in_out_cubic(min(1.0, max(0.0, (local_frame - 66) / 18.0)))
+        # Narration beats (`23.00-32.75s` / `f0..f234`, clause break @ f89 = 26.7s):
+        # `f6..f86`: single driver slip risk -> `f80..f234`: coupling rods transfer power & share wheel grip
+        in_slip_beat = 6 <= local_frame <= 86
+        coupling_blend = ease_in_out_cubic(min(1.0, max(0.0, (local_frame - 80) / 16.0)))
 
         world_front_s = ctx.width * 0.94 + world_travel_px + (12.0 * math.sin(t_sec * 0.9)) * ctx.scale
         bounce = (math.sin(t_sec * 16.5) * 1.1) * ctx.scale
@@ -204,7 +205,7 @@ class Shot(BaseShot):
         drv2_x = loco_x0 + float(drv_us[1]) * float(lw)  # type: ignore[index]
         drv2_cy = rail_y - r_drv
 
-        if 16 <= local_frame <= 68:
+        if 14 <= local_frame <= 82:
             # Subtle warm contact spark shimmer right on steel railhead beneath center driver #2
             s_rx0 = max(0, int(math.floor(drv2_x - 36.0 * ctx.scale)))
             s_ry0 = max(0, int(math.floor(rail_y - 16.0 * ctx.scale)))
@@ -267,16 +268,16 @@ class Shot(BaseShot):
             text="ONE AXLE = SLIP RISK",
             scale=ctx.scale,
             highlight=True,
-            alpha=_win(8, 70),
+            alpha=_win(6, 84),
         )
         frame_rgb = draw_callout_tag(
             frame_rgb,
             anchor_xy=(drv2_x, drv2_cy + r_drv * 0.32),
             label_xy=(0.45 * ctx.width, 0.40 * ctx.height),
-            text="COUPLING RODS LOCK 3 AXLES",
+            text="COUPLING RODS SHARE RAIL GRIP",
             scale=ctx.scale,
             highlight=True,
-            alpha=_win(76, 194),
+            alpha=_win(88, 224),
         )
 
         return apply_film_finishing(

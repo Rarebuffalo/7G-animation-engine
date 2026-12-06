@@ -1,0 +1,39 @@
+1
+00:00:00,150 --> 00:00:04,220
+Ever wondered why steam trains carry all those moving metal rods?
+
+2
+00:00:04,720 --> 00:00:09,560
+Inside the cylinder, high-pressure steam pushes a piston back and forth in a straight line.
+
+3
+00:00:09,680 --> 00:00:11,740
+But the wheels need to rotate.
+
+4
+00:00:12,240 --> 00:00:16,520
+A sliding crosshead keeps the piston rod straight along guide bars,
+
+5
+00:00:16,640 --> 00:00:20,020
+while the main connecting rod drives an offset crankpin—
+
+6
+00:00:20,140 --> 00:00:22,730
+turning straight thrust into rotation.
+
+7
+00:00:23,230 --> 00:00:26,640
+One driven axle can slip on smooth steel rails.
+
+8
+00:00:26,760 --> 00:00:30,080
+Coupling rods transfer power to the other driving wheels,
+
+9
+00:00:30,180 --> 00:00:32,500
+helping the locomotive grip the rails.
+
+10
+00:00:33,000 --> 00:00:39,570
+And that's how simple straight-line steam pressure powers an entire locomotive across the golden countryside.

@@ -138,7 +138,7 @@ class Shot(BaseShot):
         frame_rgb[rail_dst_y + feather :] = rail_view[feather:]
 
         rail_y = float(rail_dst_y) + float(rail_h) * 0.1510
-        rail_path = GroundPath2D([(0.0, rail_y), (16000.0 * ctx.scale, rail_y)])
+        rail_path = GroundPath2D([(0.0, rail_y), (24000.0 * ctx.scale, rail_y)])
 
         # Slowly pan framing across drivers (#1..#3) -> main rod -> brass cylinder front
         u = float(local_frame) / max(1.0, float(ctx.shot_frames - 1))

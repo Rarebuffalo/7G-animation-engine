@@ -224,10 +224,10 @@ class Shot(BaseShot):
             extend_piston_rod_left_px=max(12.0, cyl_cx - p_cross[0] - cyl_w * 0.44),
         )
 
-        # Selective narration highlight curves (`10.5-19.5s` / `f0..f216`)
-        hl_guide = 1.0 if 12 <= local_frame <= 94 else 0.0
-        hl_main_rod = 1.0 if 68 <= local_frame <= 156 else 0.0
-        hl_crank = 1.0 if 118 <= local_frame <= 210 else 0.0
+        # Selective narration highlight curves (`12.00-23.00s` / `f0..f264`, clauses break @ f104, f188)
+        hl_guide = 1.0 if 10 <= local_frame <= 110 else 0.0
+        hl_main_rod = 1.0 if 98 <= local_frame <= 196 else 0.0
+        hl_crank = 1.0 if 168 <= local_frame <= 258 else 0.0
 
         # Draw crisp upper/lower guide bars, sliding crosshead block, full piston rod, crank orbit ring & main connecting rod
         cel_rx0 = max(0, int(math.floor(driver_cx - crank_radius - 32.0 * ctx.scale)))
@@ -343,7 +343,7 @@ class Shot(BaseShot):
             text="CROSSHEAD & GUIDE BARS",
             scale=ctx.scale,
             highlight=True,
-            alpha=_win(12, 94),
+            alpha=_win(10, 110),
         )
         mid_rod_xy = (0.5 * (p_crank_end[0] + p_cross[0]), 0.5 * (p_crank_end[1] + p_cross[1]))
         frame_rgb = draw_callout_tag(
@@ -353,7 +353,7 @@ class Shot(BaseShot):
             text="MAIN CONNECTING ROD",
             scale=ctx.scale,
             highlight=True,
-            alpha=_win(68, 156),
+            alpha=_win(98, 196),
         )
         frame_rgb = draw_callout_tag(
             frame_rgb,
@@ -362,7 +362,7 @@ class Shot(BaseShot):
             text="OFFSET CRANKPIN -> ROTATION",
             scale=ctx.scale,
             highlight=True,
-            alpha=_win(118, 210),
+            alpha=_win(168, 258),
         )
 
         return apply_film_finishing(

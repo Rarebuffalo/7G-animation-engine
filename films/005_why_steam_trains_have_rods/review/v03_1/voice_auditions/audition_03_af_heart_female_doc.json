@@ -1,0 +1,41 @@
+{
+  "voice": "af_heart",
+  "lang": "en-us",
+  "speed": 1.0,
+  "threads": 2,
+  "sample_rate": 24000,
+  "out_wav": "/home/Krishna-Singh/7g-animation-engine/films/005_why_steam_trains_have_rods/review/v03_1/voice_auditions/audition_03_af_heart_female_doc.wav",
+  "out_wav_sha256": "6e7a013b01187ecc554c6fc430454b6b9111fe2c33e697fc714011056efafcce",
+  "duration_sec": 11.716,
+  "rms_dbfs": -24.71,
+  "peak_dbfs": -7.16,
+  "init_sec": 0.817,
+  "synth_sec": 6.048,
+  "realtime_factor": 0.516,
+  "peak_pss_mb": 588.68,
+  "peak_rss_mb": 595.12,
+  "cpu_temp_before_c": 83.6,
+  "cpu_temp_after_c": 92.2,
+  "python_version": "3.12.13",
+  "packages": {
+    "kokoro-onnx": "0.6.1",
+    "onnxruntime": "1.32.0",
+    "soundfile": "0.14.0",
+    "phonemizer": "3.6.0",
+    "espeakng-loader": "0.2.4",
+    "numpy": "2.5.5"
+  },
+  "model_path": "/home/Krishna-Singh/.local/share/7g-narration/models/kokoro-v1.0.onnx",
+  "model_sha256": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+  "voices_sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+  "segments": [
+    {
+      "id": "seg_01",
+      "actual_sec": 4.074
+    },
+    {
+      "id": "seg_02",
+      "actual_sec": 7.392
+    }
+  ]
+}

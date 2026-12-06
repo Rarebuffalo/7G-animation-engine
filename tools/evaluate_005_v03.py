@@ -24,7 +24,7 @@ from core.compositor import linear_rgb_to_srgb_u8
 from core.context import RenderContext
 from core.execution import apply_cooperative_niceness, resolve_execution_profile
 from core.exporter import assemble_film, instantiate_shot, probe_video, render_single_frame
-from core.narration import load_narration_manifest
+from core.narration import export_srt, load_narration_manifest
 from core.qa import save_contact_sheet, save_still_png
 from core.telemetry import ProcessTreeMonitor, sample_cpu_temp_c
 from core.timeline import Timeline
@@ -173,13 +173,24 @@ def run_preview(film, review_dir: Path, exec_prof, partial: dict) -> dict:
     )
     soundtrack_wav = Path(audio_info["out_wav"])
 
-    # Clean visual + SFX MP4 (optional non-captioned master with authentic mechanical SFX)
-    sfx_master_mp4 = review_dir / "005_why_steam_trains_have_rods_visual_sfx_master.mp4"
+    # Clean visual + narrated mixed MP4 (without burned-in English captions for clean localization playback)
+    sfx_master_mp4 = review_dir / "005_why_steam_trains_have_rods_narrated_preview.mp4"
     mux_wav_into_mp4(visual_master_review, soundtrack_wav, sfx_master_mp4)
+    probe_narrated_clean = probe_video(sfx_master_mp4)
 
-    # 4. Localization-ready English & Hindi Unicode caption verification + burned-in preview MP4
-    en_manifest = load_narration_manifest(film.film_dir / "captions" / "narration_en.json", language="en")
+    # Copy separate WAVs & SRT together under review_dir for self-contained review
+    rev_aud = review_dir / "audio"
+    rev_aud.mkdir(parents=True, exist_ok=True)
+    if ext_narration.exists():
+        (rev_aud / "narration_en.wav").write_bytes(ext_narration.read_bytes())
+    (rev_aud / "005_sfx_master.wav").write_bytes(Path(audio_info["sfx_wav"]).read_bytes())
+    (rev_aud / "005_soundtrack_en.wav").write_bytes(soundtrack_wav.read_bytes())
+
+    # 4. Localization-ready English phrase captions + burned-in preview MP4 (keeping visual_master clean)
+    en_manifest = load_narration_manifest(film.film_dir / "captions" / "narration_en.json", language="en", use_caption_cues=True)
     hi_manifest = load_narration_manifest(film.film_dir / "captions" / "narration_en.json", language="hi")
+    export_srt(en_manifest, film.film_dir / "captions" / "en.srt")
+    export_srt(en_manifest, review_dir / "en.srt")
 
     captioned_review = review_dir / "005_why_steam_trains_have_rods_preview_en_captioned.mp4"
     captioned_dist = dist_dir / "005_why_steam_trains_have_rods_preview_en_captioned.mp4"
@@ -196,13 +207,16 @@ def run_preview(film, review_dir: Path, exec_prof, partial: dict) -> dict:
 
     # Static visual check verifying Hindi Devanagari & English fonts on 540x960 without mojibake
     s3_hero = review_dir / "heroes" / "s03_hero_f108.png"
-    with Image.open(s3_hero) as im:
-        base_hi = im.convert("RGBA").resize((prev_prof.width, prev_prof.height), Image.Resampling.LANCZOS)
-        hi_ov = Image.fromarray(render_caption_card_srgb_rgba(prev_prof.width, prev_prof.height, hi_manifest.segments[2].text, language="hi"))
-        base_hi.alpha_composite(hi_ov)
-        draw = ImageDraw.Draw(base_hi)
-        draw.text((20, 18), "UNICODE DEVANAGARI CAPTION SAFE-ZONE CHECK (SEG 03)", fill=(255, 224, 150, 255))
-        base_hi.convert("RGB").save(diag_dir / "captions_hi_unicode_check.png")
+    if not s3_hero.exists():
+        s3_hero = film.film_dir / "review" / "v03" / "heroes" / "s03_hero_f108.png"
+    if s3_hero.exists():
+        with Image.open(s3_hero) as im:
+            base_hi = im.convert("RGBA").resize((prev_prof.width, prev_prof.height), Image.Resampling.LANCZOS)
+            hi_ov = Image.fromarray(render_caption_card_srgb_rgba(prev_prof.width, prev_prof.height, hi_manifest.segments[2].text, language="hi"))
+            base_hi.alpha_composite(hi_ov)
+            draw = ImageDraw.Draw(base_hi)
+            draw.text((20, 18), "UNICODE DEVANAGARI CAPTION SAFE-ZONE CHECK (SEG 03)", fill=(255, 224, 150, 255))
+            base_hi.convert("RGB").save(diag_dir / "captions_hi_unicode_check.png")
 
     metrics = {
         "exec_profile": exec_prof.name,
@@ -211,11 +225,13 @@ def run_preview(film, review_dir: Path, exec_prof, partial: dict) -> dict:
         "preview_540x960": {
             "visual_master_mp4": str(visual_master_review),
             "visual_master_dist_mp4": str(visual_master_dist),
-            "sfx_master_mp4": str(sfx_master_mp4),
+            "narrated_clean_mp4": str(sfx_master_mp4),
             "captioned_preview_mp4": str(captioned_review),
             "captioned_preview_dist_mp4": str(captioned_dist),
+            "srt_en": str(review_dir / "en.srt"),
             "assemble_sec": round(assemble_sec, 3),
             "decoded_frames_clean": probe_clean.nb_decoded_frames,
+            "decoded_frames_narrated_clean": probe_narrated_clean.nb_decoded_frames,
             "decoded_frames_captioned": probe_captioned.nb_decoded_frames,
             "duration_sec": round(probe_captioned.duration_sec, 3),
             "peak_pss_mb": mem.peak_pss_mb,
@@ -242,18 +258,22 @@ def run_preview(film, review_dir: Path, exec_prof, partial: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=["heroes", "preview", "all"], default="all")
+    ap.add_argument("--review-subdir", type=str, default="v03")
     args = ap.parse_args()
 
     exec_prof = resolve_execution_profile("laptop")
     apply_cooperative_niceness(exec_prof.default_nice)
 
     film = resolve_film("005_why_steam_trains_have_rods")
-    review_dir = film.film_dir / "review" / "v03"
+    review_dir = film.film_dir / "review" / args.review_subdir
     review_dir.mkdir(parents=True, exist_ok=True)
+    metrics_name = f"{args.review_subdir}_metrics.json"
 
-    partial = run_heroes(film, review_dir)
+    partial: dict = {}
+    if args.stage in ("heroes", "all"):
+        partial = run_heroes(film, review_dir)
     if args.stage == "heroes":
-        (review_dir / "v03_metrics.json").write_text(
+        (review_dir / metrics_name).write_text(
             json.dumps({"exec_profile": exec_prof.name, **partial}, indent=2) + "\n",
             encoding="utf-8",
         )
@@ -261,6 +281,7 @@ def main() -> None:
         return
 
     full = run_preview(film, review_dir, exec_prof, partial)
+    (review_dir / metrics_name).write_text(json.dumps(full, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(full, indent=2))
 
 
